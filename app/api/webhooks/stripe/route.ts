@@ -4,6 +4,7 @@ import Stripe from "stripe";
 import { sendTransactionalEmail } from "@/lib/brevo";
 import { getCommerceBindings } from "@/lib/cloudflare-commerce";
 import { getStripe } from "@/lib/stripe";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,10 +34,8 @@ type VariantRow = {
   r2_object_key: string;
 };
 
-function requiredEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`Missing ${name} server environment variable.`);
-  return value;
+async function requiredEnv(name: string): Promise<string> {
+  return getRuntimeEnv(name);
 }
 
 function escapeHtml(value: string): string {
@@ -51,10 +50,11 @@ export async function POST(request: Request) {
 
   let event: Stripe.Event;
   try {
-    event = getStripe().webhooks.constructEvent(
+    const stripe = await getStripe();
+    event = stripe.webhooks.constructEvent(
       await request.text(),
       signature,
-      requiredEnv("STRIPE_WEBHOOK_SECRET"),
+      await requiredEnv("STRIPE_WEBHOOK_SECRET"),
     );
   } catch (error) {
     console.error("Stripe webhook signature verification failed:", error);
@@ -161,11 +161,11 @@ export async function POST(request: Request) {
     `).bind(createHash("sha256").update(row.token).digest("hex"), order.id, row.key, row.fileName, expiresAt));
     if (insertLinks.length) await db.batch(insertLinks);
 
-    const siteUrl = new URL(requiredEnv("NEXT_PUBLIC_SITE_URL")).origin;
+    const siteUrl = new URL(await requiredEnv("NEXT_PUBLIC_SITE_URL")).origin;
     const linksHtml = downloadRows.map(row =>
       `<li style="margin:12px 0"><strong>${escapeHtml(row.title)}</strong><br/><a href="${siteUrl}/api/download/${row.token}">Download your artwork</a></li>`
     ).join("");
-    const senderEmail = requiredEnv("BREVO_FROM_EMAIL");
+    const senderEmail = await requiredEnv("BREVO_FROM_EMAIL");
     await sendTransactionalEmail({
       sender: { email: senderEmail, name: "ART TO INK" },
       to: [{ email, name: order.customer_name ?? session.customer_details?.name ?? undefined }],
