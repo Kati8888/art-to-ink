@@ -4,14 +4,15 @@ import { tattooDesigns } from "@/lib/mock-data";
 import { getSecureDownloadObject, type ArtworkFormat } from "@/lib/secure-assets";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getStripe } from "@/lib/stripe";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 
 export const runtime = "nodejs";
 const allowedSizes = new Set<DesignSize>(DESIGN_SIZE_ORDER);
 const allowedFormats = new Set<ArtworkFormat>(["colour", "blackAndWhite"]);
 const allowedIntents = new Set(["personal-tattoo", "professional-client-tattoo", "personal-reference"]);
 
-function siteOrigin(): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL;
+async function siteOrigin(): Promise<string> {
+  const configured = await getRuntimeEnv("NEXT_PUBLIC_SITE_URL");
   if (!configured) throw new Error("Set NEXT_PUBLIC_SITE_URL to the canonical HTTPS website URL.");
   const parsed = new URL(configured);
   if (parsed.protocol !== "https:" && parsed.hostname !== "localhost") {
@@ -36,7 +37,7 @@ async function privateObjectExists(objectPath: string): Promise<boolean> {
 
 export async function POST(request: Request) {
   try {
-    const stripe = getStripe();
+    const stripe = await getStripe();
     const contentType = request.headers.get("content-type") ?? "";
     let body: Record<string, unknown>;
     if (contentType.includes("application/json")) {
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
       body = Object.fromEntries(form.entries());
     }
 
-    const origin = siteOrigin();
+    const origin = await siteOrigin();
     if (body.type === "license") {
       const licenseId = String(body.licenseId ?? "");
       const license = LICENSES.find((item) => item.id === licenseId);
