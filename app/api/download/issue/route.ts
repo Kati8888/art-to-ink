@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid checkout session." }, { status: 400 });
     }
 
-    const session = await getStripe().checkout.sessions.retrieve(sessionId);
+    const session = await (await getStripe()).checkout.sessions.retrieve(sessionId);
     if (session.status !== "complete" || session.payment_status !== "paid") {
       return NextResponse.json({ error: "Payment has not been confirmed." }, { status: 403 });
     }
