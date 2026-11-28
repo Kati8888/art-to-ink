@@ -1,5 +1,6 @@
 import { mkdirSync, readdirSync, copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join, extname } from "node:path";
+import { statSync } from "node:fs";
 import sharp from "sharp";
 
 const root = process.cwd();
@@ -9,12 +10,17 @@ const sourceAssets = join(root, "assets");
 mkdirSync(publicAssets, { recursive: true });
 for (const entry of readdirSync(sourceAssets, { withFileTypes: true })) {
   if (!entry.isFile() || !/\.(png|jpe?g|webp|gif|svg|avif)$/i.test(extname(entry.name))) continue;
+  if (/(original|master|print|300dpi)/i.test(entry.name) || statSync(join(sourceAssets, entry.name)).size > 1_200_000) continue;
   copyFileSync(join(sourceAssets, entry.name), join(publicAssets, entry.name));
 }
 
 // Build public, low-resolution previews from the exact original gallery artwork.
 // Full-resolution downloadable files remain in the private ARTWORK_FILES KV binding.
 const productPreviews = [
+  ["assets/01-seahorses-colour-transparent-original.png", "product-seahorses.webp"],
+  ["assets/02-seahorses-black-white-transparent-original.png", "product-seahorses-bw.webp"],
+  ["assets/lion-heart-1.png", "product-lion-heart.webp"],
+  ["assets/lion-heart-2.png", "product-lion-heart-bw.webp"],
   ["images/Bublinová zrzka v akvarelu.png", "product-mrs-beer.webp"],
   ["images/Vodní portrét a tetovací variace.png", "product-mrs-beer-bw.webp"],
   ["images/Snímek obrazovky 2026-10-15 092238.png", "product-goodbye-london.webp"],
