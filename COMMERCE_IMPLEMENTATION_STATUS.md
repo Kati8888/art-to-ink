@@ -1,36 +1,29 @@
 # ART TO INK — commerce implementation status
 
-Working branch: `commerce-completion`
+Working / deployment branch: `commerce-completion`. The production workflows run only for pushes to this branch.
+
+## Verified Cloudflare resources
+- Worker configuration binds D1 database `DB` to `ART_TO_INK_DB`.
+- Worker configuration binds private KV namespace `ARTWORK_FILES` to namespace ID `de03271ad6ff4435959f9e7d2581984a`.
+- Cloudflare API inspection confirmed 80 private KV objects: 8 artwork collections × 2 formats × 4 PNG sizes plus 16 ZIP collections. These are private KV objects, not public R2 objects.
+- Private object keys are referenced by D1 product variants and streamed only through `/api/download/[token]`.
+- The public source files `01-seahorses-colour-transparent-original.png` and `02-seahorses-black-white-transparent-original.png` were removed from `public/assets`; matching private Assimilation variants are present in the private KV namespace.
+- No R2 bucket is configured or required by this branch's current implementation. R2 API access reported that R2 must first be enabled in the Cloudflare Dashboard. Do not add an R2 binding unless the storage adapter and upload process are migrated together.
 
 ## Implemented in this branch
-- Reviewed and hardened the additive commerce foundation migration.
-- Protected profile admin privileges with column-level update grants.
-- Preserved existing auth triggers by adding a separately named trigger only when absent.
-- Scoped licence idempotency replays to the authenticated customer and licence.
-- Added server-side validation that a licence activation's asset is active and belongs to the requested active product.
-- Changed annual studio licence checkout to a one-time payment, not a recurring Stripe subscription.
-- Added verified-email account sign-up/sign-in page and purchase claiming.
-- Added account order and licence history.
-- Added server endpoints for licence activation and short-lived private file delivery.
-- Added idempotent order-item snapshots and tracked customer/owner transactional email delivery through Brevo.
-- Added email-verified claiming of guest purchases into a customer account.
-- Added private admin commerce dashboard for orders, recorded paid totals, customer accounts, licences, and configurable package credit limits.
-- Added a persistent authenticated cart with single-item checkout and automatic cart clearing after verified payment.
-- Added daily 30-day and 7-day licence expiry reminders through Brevo, protected by `CRON_SECRET`.
-- Seeded catalogue product and size variant metadata in the migration without inventing storage assets.
-- Added a local upload script that checks the bucket is private, generates four sizes and ZIP collections, uploads the files, and registers their private paths.
-- Added a GitHub Actions workflow for TypeScript, lint, and production-build validation.
-- Kept Brevo as the transactional email provider.
+- D1-backed guest cart checkout with server-side catalogue price lookup and private-object existence checks.
+- Stripe Checkout Session creation with server-calculated prices.
+- Stripe webhook signature verification and idempotent event records.
+- Paid order updates, private download token issuance, refund revocation, and download expiry checks.
+- Brevo transactional email delivery from the Stripe webhook.
+- Thank-you page polls the verified order endpoint and displays private download links when fulfillment completes.
+- Private downloads stream from KV through a token-protected API route; no public object URL is exposed.
+- CI workflow runs TypeScript, ESLint, and production build on pushes to `commerce-completion`.
+- Cloudflare deployment workflow deploys the Worker on pushes to `commerce-completion`.
 
-## Still blocked / not complete
-- Migration `003_commerce_foundation_review.sql` has been applied successfully to the existing Supabase project. Migration `004_profile_safe_updates.sql` has also been applied. The schema, seed counts, RLS flags, and profile policies were verified afterward.
-- Vercel production environment variables have not been independently verified.
-- The existing private bucket `art-to-ink-originals` currently contains no objects; the upload script is prepared but has not been run because the original 16-file artwork pack is not available in the current workspace.
-- Secure assets cannot be registered until the matching original files are uploaded.
-- Checkout remains intentionally unavailable for any design/size/format without a verified private object.
-- No successful CI run, full production build, or live Stripe/Brevo end-to-end test has been confirmed. The connected Vercel account currently exposes only the `linuxio` project and cannot locate the `art-to-ink` project to verify or set its environment variables. Do not promote this branch until the correct Vercel team/project is accessible and configured.
-- Persistent cart and cart-based checkout still need implementation and testing.
-- Full refund lifecycle, licence expiry reminders, and full admin order actions still need implementation and testing.
-
-## Data safety
-No live Supabase tables, rows, policies, Storage objects, Stripe objects, Brevo settings, or production deployments were changed by these code edits. The migration file is prepared for manual review only.
+## Remaining production verification
+- Confirm the latest GitHub Actions CI and Cloudflare deployment runs succeed after the latest commit.
+- Confirm Cloudflare Worker production secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `BREVO_API_KEY`, and `BREVO_FROM_EMAIL` are set. `NEXT_PUBLIC_SITE_URL` is configured in `wrangler.jsonc`.
+- Confirm the Stripe endpoint is subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, and `charge.refunded`; copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
+- Run a real end-to-end test using Stripe test mode before enabling live payments. Confirm paid D1 order, email delivery, thank-you download button, successful PNG download, expiry and refund revocation.
+- The current private storage is Cloudflare KV. KV is already populated and bound. R2 is not enabled in the Cloudflare account, so no R2 bucket name or R2 credentials are required for this implementation.
