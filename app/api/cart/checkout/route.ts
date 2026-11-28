@@ -58,6 +58,14 @@ export async function POST(request: Request) {
       items.push(raw);
     }
 
+    const requiredSettings = ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "BREVO_API_KEY", "BREVO_FROM_EMAIL", "NEXT_PUBLIC_SITE_URL"];
+    const missingSettings = requiredSettings.filter(key => !process.env[key]);
+    if (missingSettings.length) {
+      return NextResponse.json({
+        error: `Secure checkout is temporarily unavailable. Missing Cloudflare production settings: ${missingSettings.join(", ")}.`,
+      }, { status: 503 });
+    }
+
     const { db, files } = await getCommerceBindings();
     // The public catalogue uses the stable UI slug "sea-dragons" for Assimilation,
     // while the already-published private files and D1 catalogue use the legacy
