@@ -1,10 +1,24 @@
 import type { TattooDesign } from "@/lib/products";
 
-// Preview files are public artwork assets. No Supabase Storage is used here.
-// Assimilation previews are optimized WebP assets committed in public/assets.
+// All storefront imagery is served by this site. Never depend on raw GitHub URLs:
+// the repository may be made private and originals must not be exposed by GitHub.
 const asset = (path: string) => `/assets/${path}`;
-const source = (filename: string) =>
-  `https://raw.githubusercontent.com/Kati8888/art-to-ink/commerce-completion/images/${encodeURIComponent(filename)}`;
+const source = (filename: string) => {
+  const previews: Record<string, string> = {
+    "Bublinová zrzka v akvarelu.png": "mrs-beer.jpg",
+    "Vodní portrét a tetovací variace.png": "mrs-beer.jpg",
+    "Snímek obrazovky 2026-10-15 092238.png": "goodbye-london.jpg",
+    "Čtyřpanelová přehlídka akvarelových tetování (1).png": "goodbye-london.jpg",
+    "Tanková koruna_ portrét v inkoustu.png": "war-inside.jpg",
+    "Tattooový kolážový panel s tankem a inkoustem.png": "war-inside.jpg",
+    "Výrazný portrét v proudu barev.png": "brain-heart.jpg",
+    "Abstraktní portréty v tetování.png": "brain-heart.jpg",
+    "Srdce ženy a lva_ tattoo portfolio (1).png": "faces-within.jpg",
+    "Válečný portrét s tanky a rohy.png": "war-mask-preview.webp",
+    "Komiksový portrét v inkoustových tetováních (1).png": "war-mask-preview.webp",
+  };
+  return asset(previews[filename] ?? "grid-archive.jpg");
+};
 
 const sharedSizes = {
   mini: { price: 9, label: "Mini — 1,200 px", details: "Digital PNG export with a 1,200 px longest edge. Approx. 10.2 cm at 300 DPI; the other edge follows the artwork's original proportions." },
@@ -19,12 +33,11 @@ export const tattooDesigns: TattooDesign[] = [
     id: "sea-dragons", title: "Assimilation — Seahorses", slug: "assimilation-seahorses",
     category: "Original Tattoo Artwork",
     description: "The linked seahorse artwork from the public ART TO INK gallery.",
-    // The model photo is the gallery thumbnail; the clean original artwork opens first in the detail view.
     gridImage: asset("assimilation-model.webp"),
-    checkoutImage: asset("01-seahorses-colour-transparent-original.png"),
+    checkoutImage: asset("assimilation-original-lotus.webp"),
     media: {
       colour: asset("assimilation-original-lotus.webp"),
-      blackAndWhite: asset("02-seahorses-black-white-transparent-original.png"),
+      blackAndWhite: asset("seahorses-black-white-presentation.jpg"),
       onSkin: asset("assimilation-model.webp"),
     }, sizes: sharedSizes,
   },
@@ -89,24 +102,21 @@ export const tattooDesigns: TattooDesign[] = [
     }, sizes: sharedSizes,
   },
   {
-    // Retain the existing product key to avoid silently changing order references.
     id: "faces-within", title: "Aura of Pete", slug: "aura-of-pete",
     category: "Original Tattoo Artwork",
     description: "The original golden woman-and-lion artwork, prepared for tattoo artists.",
-    gridImage: "https://raw.githubusercontent.com/Kati8888/art-to-ink/commerce-completion/Zlat%C3%A9%20srdce%20%C5%BEeny%20a%20lva%20(1).png",
-    checkoutImage: "https://raw.githubusercontent.com/Kati8888/art-to-ink/commerce-completion/Zlat%C3%A9%20srdce%20%C5%BEeny%20a%20lva%20(1).png",
+    gridImage: asset("faces-within.jpg"),
+    checkoutImage: asset("faces-within.jpg"),
     media: {
-      colour: "https://raw.githubusercontent.com/Kati8888/art-to-ink/commerce-completion/Zlat%C3%A9%20srdce%20%C5%BEeny%20a%20lva%20(1).png",
-      blackAndWhite: source("Srdce ženy a lva_ tattoo portfolio (1).png"),
-      onSkin: "https://raw.githubusercontent.com/Kati8888/art-to-ink/commerce-completion/Zlat%C3%A9%20srdce%20%C5%BEeny%20a%20lva%20(1).png",
+      colour: asset("faces-within.jpg"),
+      blackAndWhite: asset("faces-within.jpg"),
+      onSkin: asset("faces-within.jpg"),
     }, sizes: sharedSizes,
   },
   {
-    // War Mask is visible in the public gallery, but its secure commerce product
-    // record has not yet been confirmed. Availability checks therefore keep checkout closed.
     id: "war-mask", title: "War Mask", slug: "war-mask",
     category: "Original Tattoo Artwork",
-    description: "A separate comic-style helmet portrait. Secure ordering remains unavailable until its product and licensed files are registered.",
+    description: "A comic-style helmet portrait. Choose a file version and size to order the original digital artwork.",
     gridImage: source("Válečný portrét s tanky a rohy.png"),
     checkoutImage: source("Válečný portrét s tanky a rohy.png"),
     media: {
