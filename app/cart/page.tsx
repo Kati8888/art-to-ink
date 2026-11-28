@@ -97,7 +97,7 @@ export default function CartPage() {
         </div>
         <section style={{ marginTop: 30, border: "1px solid #51432d", padding: 20 }}>
           <h2 style={{ fontFamily: "Georgia,serif", fontSize: 26, fontWeight: 400 }}>Checkout details</h2>
-          <p style={{ color: "#aaa39a", fontSize: 13, margin: "8px 0 18px" }}>The checkout form is being prepared. No payment is accepted until the private artwork files and automatic delivery are verified.</p>
+          <p style={{ color: "#aaa39a", fontSize: 13, margin: "8px 0 18px" }}>Payment is processed securely by Stripe. After a successful payment, your private artwork download links will appear here and be sent to your email.</p>
           <div style={{ display: "grid", gap: 12 }}>
             <label>Full name<input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required style={{ display: "block", width: "100%", padding: 12, marginTop: 6, background: "#171512", color: "#fff", border: "1px solid #51432d" }} /></label>
             <label>Email address<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} required style={{ display: "block", width: "100%", padding: 12, marginTop: 6, background: "#171512", color: "#fff", border: "1px solid #51432d" }} /></label>
