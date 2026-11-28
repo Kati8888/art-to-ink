@@ -3,22 +3,7 @@ import type { TattooDesign } from "@/lib/products";
 // All storefront imagery is served by this site. Never depend on raw GitHub URLs:
 // the repository may be made private and originals must not be exposed by GitHub.
 const asset = (path: string) => `/assets/${path}`;
-const source = (filename: string) => {
-  const previews: Record<string, string> = {
-    "Bublinová zrzka v akvarelu.png": "mrs-beer.jpg",
-    "Vodní portrét a tetovací variace.png": "mrs-beer.jpg",
-    "Snímek obrazovky 2026-10-15 092238.png": "goodbye-london.jpg",
-    "Čtyřpanelová přehlídka akvarelových tetování (1).png": "goodbye-london.jpg",
-    "Tanková koruna_ portrét v inkoustu.png": "war-inside.jpg",
-    "Tattooový kolážový panel s tankem a inkoustem.png": "war-inside.jpg",
-    "Výrazný portrét v proudu barev.png": "brain-heart.jpg",
-    "Abstraktní portréty v tetování.png": "brain-heart.jpg",
-    "Srdce ženy a lva_ tattoo portfolio (1).png": "faces-within.jpg",
-    "Válečný portrét s tanky a rohy.png": "war-mask-preview.webp",
-    "Komiksový portrét v inkoustových tetováních (1).png": "war-mask-preview.webp",
-  };
-  return asset(previews[filename] ?? "grid-archive.jpg");
-};
+const preview = (filename: string) => asset(filename);
 
 const sharedSizes = {
   mini: { price: 9, label: "Mini — 1,200 px", details: "Digital PNG export with a 1,200 px longest edge. Approx. 10.2 cm at 300 DPI; the other edge follows the artwork's original proportions." },
@@ -45,48 +30,48 @@ export const tattooDesigns: TattooDesign[] = [
     id: "mrs-beer", title: "MRS Beer", slug: "mrs-beer",
     category: "Original Tattoo Artwork",
     description: "A flowing copper-red portrait with a bright, expressive finish.",
-    gridImage: source("Bublinová zrzka v akvarelu.png"),
-    checkoutImage: source("Bublinová zrzka v akvarelu.png"),
+    gridImage: preview("product-mrs-beer.webp"),
+    checkoutImage: preview("product-mrs-beer.webp"),
     media: {
-      colour: source("Bublinová zrzka v akvarelu.png"),
-      blackAndWhite: source("Vodní portrét a tetovací variace.png"),
-      onSkin: source("Bublinová zrzka v akvarelu.png"),
+      colour: preview("product-mrs-beer.webp"),
+      blackAndWhite: preview("product-mrs-beer-bw.webp"),
+      onSkin: preview("product-mrs-beer.webp"),
     }, sizes: sharedSizes,
   },
   {
     id: "goodbye-london", title: "Good Bye, London", slug: "good-bye-london",
     category: "Original Tattoo Artwork",
     description: "A red-coated figure set against the expressive London-inspired background.",
-    gridImage: source("Snímek obrazovky 2026-10-15 092238.png"),
-    checkoutImage: source("Snímek obrazovky 2026-10-15 092238.png"),
+    gridImage: preview("product-goodbye-london.webp"),
+    checkoutImage: preview("product-goodbye-london.webp"),
     media: {
-      colour: source("Snímek obrazovky 2026-10-15 092238.png"),
-      blackAndWhite: source("Čtyřpanelová přehlídka akvarelových tetování (1).png"),
-      onSkin: source("Snímek obrazovky 2026-10-15 092238.png"),
+      colour: preview("product-goodbye-london.webp"),
+      blackAndWhite: preview("product-goodbye-london-bw.webp"),
+      onSkin: preview("product-goodbye-london.webp"),
     }, sizes: sharedSizes,
   },
   {
     id: "war-inside", title: "War Inside", slug: "war-inside",
     category: "Original Tattoo Artwork",
     description: "A dramatic portrait built around the helmet and inner-conflict motif.",
-    gridImage: source("Tanková koruna_ portrét v inkoustu.png"),
-    checkoutImage: source("Tanková koruna_ portrét v inkoustu.png"),
+    gridImage: preview("product-war-inside.webp"),
+    checkoutImage: preview("product-war-inside.webp"),
     media: {
-      colour: source("Tanková koruna_ portrét v inkoustu.png"),
-      blackAndWhite: source("Tattooový kolážový panel s tankem a inkoustem.png"),
-      onSkin: source("Tanková koruna_ portrét v inkoustu.png"),
+      colour: preview("product-war-inside.webp"),
+      blackAndWhite: preview("product-war-inside-bw.webp"),
+      onSkin: preview("product-war-inside.webp"),
     }, sizes: sharedSizes,
   },
   {
     id: "brain-heart", title: "Brain Heart", slug: "brain-heart",
     category: "Original Tattoo Artwork",
     description: "A vivid female portrait with blue eyes and energetic colour.",
-    gridImage: source("Výrazný portrét v proudu barev.png"),
-    checkoutImage: source("Výrazný portrét v proudu barev.png"),
+    gridImage: preview("product-brain-heart.webp"),
+    checkoutImage: preview("product-brain-heart.webp"),
     media: {
-      colour: source("Výrazný portrét v proudu barev.png"),
-      blackAndWhite: source("Abstraktní portréty v tetování.png"),
-      onSkin: source("Výrazný portrét v proudu barev.png"),
+      colour: preview("product-brain-heart.webp"),
+      blackAndWhite: preview("product-brain-heart-bw.webp"),
+      onSkin: preview("product-brain-heart.webp"),
     }, sizes: sharedSizes,
   },
   {
@@ -117,12 +102,12 @@ export const tattooDesigns: TattooDesign[] = [
     id: "war-mask", title: "War Mask", slug: "war-mask",
     category: "Original Tattoo Artwork",
     description: "A comic-style helmet portrait. Choose a file version and size to order the original digital artwork.",
-    gridImage: source("Válečný portrét s tanky a rohy.png"),
-    checkoutImage: source("Válečný portrét s tanky a rohy.png"),
+    gridImage: preview("product-war-mask.webp"),
+    checkoutImage: preview("product-war-mask.webp"),
     media: {
-      colour: source("Válečný portrét s tanky a rohy.png"),
-      blackAndWhite: source("Komiksový portrét v inkoustových tetováních (1).png"),
-      onSkin: source("Válečný portrét s tanky a rohy.png"),
+      colour: preview("product-war-mask.webp"),
+      blackAndWhite: preview("product-war-mask-bw.webp"),
+      onSkin: preview("product-war-mask.webp"),
     }, sizes: sharedSizes,
   },
 ];
