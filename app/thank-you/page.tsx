@@ -5,7 +5,7 @@ type SearchParams = Promise<{ session_id?: string }>;
 
 export default async function ThankYouPage({ searchParams }: { searchParams: SearchParams }) {
   const { session_id: sessionId } = await searchParams;
-  const validSession = typeof sessionId === "string" && /^cs_(test|live)_[A-Za-z0-9]+$/.test(sessionId);
+  const validSessionId = typeof sessionId === "string" && /^cs_(test|live)_[A-Za-z0-9]+$/.test(sessionId) ? sessionId : null;
 
   return (
     <main className="section">
@@ -14,8 +14,8 @@ export default async function ThankYouPage({ searchParams }: { searchParams: Sea
         <h1 style={{ font: "clamp(48px,8vw,86px)/.95 Georgia,serif", margin: "22px 0" }}>
           Thank you for your order.
         </h1>
-        {validSession ? (
-          <GuestOrderDownloads sessionId={sessionId} />
+        {validSessionId ? (
+          <GuestOrderDownloads sessionId={validSessionId} />
         ) : (
           <div className="notice">
             <strong>We could not verify this checkout session.</strong>
