@@ -134,7 +134,7 @@ export async function POST(request: Request) {
     const origin = new URL(siteUrl);
     if (origin.protocol !== "https:" && origin.hostname !== "localhost") throw new Error("The storefront URL must use HTTPS.");
 
-    const stripe = getStripe();
+    const stripe = await getStripe();
     const orderId = crypto.randomUUID();
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
