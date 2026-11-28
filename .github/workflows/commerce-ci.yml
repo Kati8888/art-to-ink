@@ -3,6 +3,7 @@ name: Commerce CI
 on:
   push:
     branches:
+      - main
       - commerce-completion
   pull_request:
     branches:
@@ -34,4 +35,4 @@ jobs:
       - name: Production build
         run: pnpm build
         env:
-          NEXT_PUBLIC_SITE_URL: https://art-to-ink.work.gd
+          NEXT_PUBLIC_SITE_URL: https://art-to-ink.com
