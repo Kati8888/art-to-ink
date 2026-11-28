@@ -138,6 +138,7 @@ export async function POST(request: Request) {
     const orderId = crypto.randomUUID();
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
+      allow_promotion_codes: true,
       line_items: lineItems,
       customer_creation: "always",
       customer_email: email,
