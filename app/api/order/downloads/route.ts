@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const session = await getStripe().checkout.sessions.retrieve(sessionId);
+    const session = await (await getStripe()).checkout.sessions.retrieve(sessionId);
     if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") {
       return NextResponse.json({ error: "Payment has not been confirmed yet." }, { status: 409 });
     }
