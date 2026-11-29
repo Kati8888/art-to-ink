@@ -23,7 +23,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("brain-heart.jpg"),
       blackAndWhite: preview("brain-heart-concept.png"),
-      onSkin: asset("aura-of-pete-on-skin.webp"),
+      onSkin: asset("brain-heart-on-skin.webp"),
     }, sizes: sharedSizes,
   },
   {
