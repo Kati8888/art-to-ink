@@ -54,6 +54,8 @@ const candidates = [];
 for (const root of ["prepared-artwork", "assets"]) {
   for (const file of await walk(path.join(ROOT, root))) candidates.push(await inspect(file));
 }
+// Canonical seahorses original uses a descriptive filename rather than master.png/large.png.
+if (!candidates.some(c => c.file === COLOR_SEAHORSES)) candidates.push(await inspect(COLOR_SEAHORSES));
 
 console.log("\nSOURCE AUDIT — master.png / large.png");
 console.log("| Soubor | Rozlišení | hasAlpha | Průhledné pixely |");
