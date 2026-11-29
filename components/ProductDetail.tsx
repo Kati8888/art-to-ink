@@ -86,7 +86,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
               <img
                 src={product.media.onSkin}
                 alt={`${product.title} — On Skin`}
-                className="w-full h-full object-contain bg-black"
+                className="max-w-full max-h-full w-auto h-auto object-contain bg-black"
                 decoding="async"
               />
             ) : (
