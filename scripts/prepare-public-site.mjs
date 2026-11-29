@@ -17,7 +17,7 @@ for (const entry of readdirSync(sourceAssets, { withFileTypes: true })) {
 // Build public, low-resolution previews from the exact original gallery artwork.
 // Full-resolution downloadable files remain in the private ARTWORK_FILES KV binding.
 const productPreviews = [
-  ["assets/01-seahorses-colour-transparent-original.png", "product-seahorses.webp"],
+  ["Asimilace_morsti_konici_pouze_oriznuto.png", "product-seahorses.webp"],
   ["assets/02-seahorses-black-white-transparent-original.png", "product-seahorses-bw.webp"],
   ["assets/lion-heart-1.png", "product-lion-heart.webp"],
   ["assets/lion-heart-2.png", "product-lion-heart-bw.webp"],
