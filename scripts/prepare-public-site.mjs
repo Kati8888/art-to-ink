@@ -19,6 +19,7 @@ for (const entry of readdirSync(sourceAssets, { withFileTypes: true })) {
 const productPreviews = [
   ["Asimilace_morsti_konici_pouze_oriznuto.png", "product-seahorses.webp"],
   ["assimilation-seahorses-no-text.png", "product-seahorses-no-text.webp"],
+  ["assimilation-seahorses-no-text.png", "product-seahorses-no-text.webp"],
   ["assets/02-seahorses-black-white-transparent-original.png", "product-seahorses-bw.webp"],
   ["assets/lion-heart-1.png", "product-lion-heart.webp"],
   ["assets/lion-heart-2.png", "product-lion-heart-bw.webp"],
@@ -35,6 +36,17 @@ const productPreviews = [
   ["images/Válečný portrét s tanky a rohy.png", "product-war-mask.webp"],
   ["images/Komiksový portrét v inkoustových tetováních (1).png", "product-war-mask-bw.webp"],
 ];
+// Publish the four matching secondary detail previews used beneath each On Skin image.
+const detailPreviews = [
+  ["prepared-artwork/seahorses/detail.webp", "assimilation-seahorses-detail.webp"],
+  ["prepared-artwork/tank-portrait/detail.webp", "war-inside-detail.webp"],
+  ["prepared-artwork/lion-portrait/detail.webp", "lion-heart-detail.webp"],
+  ["prepared-artwork/war-portrait/detail.webp", "war-mask-detail.webp"],
+];
+for (const [source, output] of detailPreviews) {
+  copyFileSync(join(root, source), join(publicAssets, output));
+}
+
 for (const [source, output] of productPreviews) {
   const inputPath = join(root, source);
   await sharp(inputPath)
