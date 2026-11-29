@@ -4,24 +4,7 @@ import { useEffect, useState } from "react";
 import type { TattooDesign, DesignSize } from "@/lib/products";
 import { DESIGN_SIZE_ORDER, formatEuro } from "@/lib/products";
 
-type MediaView = keyof TattooDesign["media"];
-
-function getMediaViews(productId: string): { key: MediaView; label: string }[] {
-  if (productId === "sea-dragons") {
-    return [
-      { key: "colour", label: "Watermarked Artwork" },
-      { key: "onSkin", label: "Model Photo" },
-    ];
-  }
-  return [
-    { key: "colour", label: "Original Artwork" },
-    { key: "onSkin", label: "On Skin" },
-  ];
-}
-
 export default function ProductDetail({ product, onClose }: { product: TattooDesign; onClose: () => void }) {
-  const mediaViews = getMediaViews(product.id);
-  const [activeView, setActiveView] = useState<MediaView>("colour");
   const [artworkFormat, setArtworkFormat] = useState<"colour" | "blackAndWhite">("colour");
   const [size, setSize] = useState<DesignSize>("detailed");
   const [intendedUseConfirmed, setIntendedUseConfirmed] = useState(false);
@@ -68,13 +51,6 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
       setBusy(false);
     }
   }
-  function getCurrentImage(): string {
-    if (activeView === "onSkin") return product.media.onSkin;
-    return product.media[activeView];
-  }
-
-  const activeLabel = mediaViews.find((view) => view.key === activeView)?.label ?? "Colour";
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/90 p-3 sm:p-6"
@@ -104,31 +80,19 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
         </div>
 
         <div className="mx-auto w-full max-w-3xl">
-          <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Artwork image view">
-            {mediaViews.map((view) => (
-              <button
-                key={view.key}
-                type="button"
-                aria-pressed={activeView === view.key}
-                onClick={() => setActiveView(view.key)}
-                className={`border px-4 py-2 text-xs uppercase tracking-widest transition-colors ${
-                  activeView === view.key
-                    ? "border-white bg-white text-black"
-                    : "border-zinc-700 text-zinc-300 hover:border-zinc-400"
-                }`}
-              >
-                {view.label}
-              </button>
-            ))}
-          </div>
-          <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">{activeLabel}</p>
+          <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">On Skin</p>
           <div className="w-full aspect-square overflow-hidden border border-zinc-800 bg-black flex items-center justify-center">
-            <img
-              key={getCurrentImage()}
-              src={getCurrentImage()}
-              alt={`${product.title} — ${activeLabel}`}
-              className="w-full h-full object-contain bg-black"
-            />
+            {product.media.onSkin ? (
+              <img
+                src={product.media.onSkin}
+                alt={`${product.title} — On Skin`}
+                className="w-full h-full object-contain bg-black"
+              />
+            ) : (
+              <p className="max-w-md p-6 text-center text-sm text-zinc-400">
+                On-skin preview is not uploaded yet. The original artwork is not displayed here.
+              </p>
+            )}
           </div>
         </div>
 
