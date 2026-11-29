@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { getArtworkSku } from "@/lib/secure-assets";
+import { getArtworkSku, getSecureDownloadObject } from "@/lib/secure-assets";
 import { getCommerceBindings } from "@/lib/cloudflare-commerce";
 import { getStripe } from "@/lib/stripe";
 import { getRuntimeEnv } from "@/lib/runtime-env";
@@ -137,6 +137,8 @@ export async function POST(request: Request) {
       const variant = variants.find(row => row.product_slug === item.productSlug &&
         row.variant_key === item.variantKey && row.artwork_format === item.format);
       if (!variant) throw new Error("A purchased variant could not be resolved.");
+      const expectedObjectKey = getSecureDownloadObject(item.productSlug, item.variantKey as never, item.format);
+      if (!expectedObjectKey || variant.r2_object_key !== expectedObjectKey) throw new Error("The D1 catalogue object key does not match the canonical SKU map.");
       const stored = await files.head(variant.r2_object_key);
       if (!stored || stored.size <= 0) throw new Error(`Paid artwork is missing from private R2 storage: ${variant.r2_object_key}`);
       for (let quantity = 0; quantity < item.quantity; quantity += 1) {
