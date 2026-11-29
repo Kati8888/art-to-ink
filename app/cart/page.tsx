@@ -5,7 +5,7 @@ import Link from "next/link";
 import { tattooDesigns } from "@/lib/mock-data";
 import { DESIGN_SIZE_ORDER, formatEuro, type DesignSize } from "@/lib/products";
 
-type GuestItem = { productSlug: string; variantKey: DesignSize; format: "colour" | "blackAndWhite"; quantity: number };
+type GuestItem = { productSlug: string; variantKey: DesignSize; format: "colour" | "blackAndWhite"; quantity: number; intendedUse?: string };
 const CART_KEY = "art-to-ink-guest-cart";
 
 export default function CartPage() {
@@ -15,9 +15,11 @@ export default function CartPage() {
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [intendedUse, setIntendedUse] = useState("personal-tattoo");
+  const [licenseAccepted, setLicenseAccepted] = useState(false);
 
   useEffect(() => {
-    try { setItems(JSON.parse(window.localStorage.getItem(CART_KEY) ?? "[]") as GuestItem[]); }
+    try { const saved = JSON.parse(window.localStorage.getItem(CART_KEY) ?? "[]") as GuestItem[]; setItems(saved); if (saved[0]?.intendedUse) setIntendedUse(saved[0].intendedUse); }
     catch { setItems([]); setMessage("Your browser cart could not be read. Please return to the gallery and add the design again."); }
   }, []);
 
@@ -38,6 +40,7 @@ export default function CartPage() {
 
   async function checkout() {
     setMessage("");
+    if (!licenseAccepted) { setMessage("Please accept the ART TO INK licence terms before continuing."); return; }
     if (!name.trim() || !email.trim() || !phone.trim()) {
       setMessage("Please enter your name, email address and phone number.");
       return;
@@ -51,7 +54,7 @@ export default function CartPage() {
       const response = await fetch("/api/cart/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, phone, items }),
+        body: JSON.stringify({ name, email, phone, items, intendedUse, licenseAccepted }),
       });
       const result = await response.json() as { url?: string; error?: string };
       if (!response.ok || !result.url) {
@@ -99,14 +102,16 @@ export default function CartPage() {
           <h2 style={{ fontFamily: "Georgia,serif", fontSize: 26, fontWeight: 400 }}>Checkout details</h2>
           <p style={{ color: "#aaa39a", fontSize: 13, margin: "8px 0 18px" }}>Payment is processed securely by Stripe. After a successful payment, your private artwork download links will appear here and be sent to your email.</p>
           <div style={{ display: "grid", gap: 12 }}>
+            <label>Intended use<select value={intendedUse} onChange={(e) => setIntendedUse(e.target.value)} style={{ display: "block", width: "100%", padding: 12, marginTop: 6, background: "#171512", color: "#fff", border: "1px solid #51432d" }}><option value="personal-tattoo">My own tattoo</option><option value="professional-client-tattoo">Tattooing a client</option><option value="personal-reference">Personal reference</option></select></label>
             <label>Full name<input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required style={{ display: "block", width: "100%", padding: 12, marginTop: 6, background: "#171512", color: "#fff", border: "1px solid #51432d" }} /></label>
             <label>Email address<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} required style={{ display: "block", width: "100%", padding: 12, marginTop: 6, background: "#171512", color: "#fff", border: "1px solid #51432d" }} /></label>
             <label>Phone number<input type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={40} required style={{ display: "block", width: "100%", padding: 12, marginTop: 6, background: "#171512", color: "#fff", border: "1px solid #51432d" }} /></label>
           </div>
+          <label style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 18, fontSize: 13, color: "#ddd3c3" }}><input type="checkbox" checked={licenseAccepted} onChange={(e) => setLicenseAccepted(e.target.checked)} style={{ marginTop: 3 }} /><span>I have read and agree to the ART TO INK design licence terms for the selected intended use.</span></label>
         </section>
         <div style={{ borderTop: "1px solid #51432d", marginTop: 24, paddingTop: 20, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <strong>Total: {formatEuro(total)}</strong>
-          <button disabled={busy || items.length === 0} onClick={() => void checkout()} style={{ padding: "14px 22px", background: "#d5a957", color: "#090908", fontWeight: 700, opacity: busy ? 0.65 : 1 }}>{busy ? "Connecting to Stripe…" : "Continue to secure payment"}</button>
+          <button disabled={busy || items.length === 0 || !licenseAccepted} onClick={() => void checkout()} style={{ padding: "14px 22px", background: "#d5a957", color: "#090908", fontWeight: 700, opacity: busy ? 0.65 : 1 }}>{busy ? "Connecting to Stripe…" : "Continue to secure payment"}</button>
         </div>
       </>}
       <p style={{ marginTop: 32 }}><Link href="/gallery" style={{ color: "#d5a957" }}>← Continue browsing artwork</Link></p>
