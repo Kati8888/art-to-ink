@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { sendTransactionalEmail } from "@/lib/brevo";
+import { getArtworkSku } from "@/lib/secure-assets";
 import { getCommerceBindings } from "@/lib/cloudflare-commerce";
 import { getStripe } from "@/lib/stripe";
 import { getRuntimeEnv } from "@/lib/runtime-env";
@@ -111,6 +111,15 @@ export async function POST(request: Request) {
     if (!email) throw new Error("The paid Stripe session has no customer email.");
     const items = JSON.parse(order.items_json) as CartItem[];
     if (!Array.isArray(items) || items.length < 1) throw new Error("The saved order has no line items.");
+    const metadataSkus = (session.metadata?.skus ?? "").split(",").filter(Boolean);
+    const expectedSkus = items.map(item => getArtworkSku(item.productSlug, item.variantKey as never, item.format));
+    if (metadataSkus.length !== expectedSkus.length || expectedSkus.some((sku, index) => !sku || sku !== metadataSkus[index])) {
+      throw new Error("Stripe SKU metadata does not match the saved order items.");
+    }
+    const intendedUse = session.metadata?.intendedUse;
+    if (!intendedUse || !["personal-tattoo", "professional-client-tattoo", "personal-reference"].includes(intendedUse)) {
+      throw new Error("Stripe session is missing a valid intendedUse value.");
+    }
 
     const clauses = items.map(() => "(v.product_slug = ? AND v.variant_key = ? AND v.artwork_format = ?)").join(" OR ");
     const values = items.flatMap(item => [item.productSlug, item.variantKey, item.format]);
@@ -129,7 +138,7 @@ export async function POST(request: Request) {
         row.variant_key === item.variantKey && row.artwork_format === item.format);
       if (!variant) throw new Error("A purchased variant could not be resolved.");
       const stored = await files.head(variant.r2_object_key);
-      if (!stored || stored.size <= 0) throw new Error(`Paid artwork is missing from private KV storage: ${variant.r2_object_key}`);
+      if (!stored || stored.size <= 0) throw new Error(`Paid artwork is missing from private R2 storage: ${variant.r2_object_key}`);
       for (let quantity = 0; quantity < item.quantity; quantity += 1) {
         const token = randomBytes(32).toString("base64url");
         downloadRows.push({
@@ -154,7 +163,7 @@ export async function POST(request: Request) {
       order.id,
     ).run();
 
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
     const insertLinks = downloadRows.map(row => db.prepare(`
       INSERT INTO download_links (token_hash, order_id, r2_object_key, file_name, expires_at)
       VALUES (?, ?, ?, ?, ?)
@@ -165,15 +174,21 @@ export async function POST(request: Request) {
     const linksHtml = downloadRows.map(row =>
       `<li style="margin:12px 0"><strong>${escapeHtml(row.title)}</strong><br/><a href="${siteUrl}/api/download/${row.token}">Download your artwork</a></li>`
     ).join("");
-    const senderEmail = await requiredEnv("BREVO_FROM_EMAIL");
-    await sendTransactionalEmail({
-      sender: { email: senderEmail, name: "ART TO INK" },
-      to: [{ email, name: order.customer_name ?? session.customer_details?.name ?? undefined }],
-      subject: "Your ART TO INK artwork is ready",
-      htmlContent: `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#f5f0e7;color:#17130d;padding:28px"><main style="max-width:600px;margin:auto;background:#fffdf8;padding:32px"><p style="letter-spacing:3px;color:#9a762f">ART TO INK</p><h1>Your artwork is ready.</h1><p>Thank you. Your payment has been confirmed. Your private download links are available for seven days.</p><ul>${linksHtml}</ul><p>For help with your order, reply to this email.</p></main></body></html>`,
-      textContent: `Thank you for your ART TO INK order. Your private download links are available for seven days:\n${downloadRows.map(row => row.title + ": " + siteUrl + "/api/download/" + row.token).join("\n")}`,
-      messageId: `art-to-ink-order-${order.id}`,
+    const senderEmail = await requiredEnv("RESEND_FROM_EMAIL");
+    const resendKey = await requiredEnv("RESEND_API_KEY");
+    const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#f5f0e7;color:#17130d;padding:28px"><main style="max-width:600px;margin:auto;background:#fffdf8;padding:32px"><p style="letter-spacing:3px;color:#9a762f">ART TO INK</p><h1>Your artwork is ready.</h1><p>Thank you. Your payment has been confirmed. Your private download links expire in 24 hours.</p><ul>${linksHtml}</ul><p>For help with your order, reply to this email.</p></main></body></html>`;
+    const emailResponse = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${resendKey}`, "Content-Type": "application/json", "Idempotency-Key": `art-to-ink-order-${order.id}` },
+      body: JSON.stringify({
+        from: `ART TO INK <${senderEmail}>`, to: [email], subject: "Your ART TO INK artwork is ready", html,
+        text: `Thank you for your ART TO INK order. Your private download links expire in 24 hours:\n${downloadRows.map(row => row.title + ": " + siteUrl + "/api/download/" + row.token).join("\n")}`,
+      }),
     });
+    if (!emailResponse.ok) {
+      const detail = await emailResponse.text();
+      throw new Error(`Resend email delivery failed (${emailResponse.status}): ${detail.slice(0, 500)}`);
+    }
 
     await db.prepare("UPDATE orders SET status = 'fulfilled', fulfilled_at = CURRENT_TIMESTAMP WHERE id = ?")
       .bind(order.id).run();
