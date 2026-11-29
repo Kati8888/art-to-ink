@@ -18,10 +18,10 @@ export const tattooDesigns: TattooDesign[] = [
     id: "brain-heart", title: "Brain Heart", slug: "brain-heart",
     category: "Original Tattoo Artwork",
     description: "A vivid female portrait with blue eyes and energetic colour.",
-    gridImage: preview("brain-heart-kubist.png"),
-    checkoutImage: preview("brain-heart-kubist.png"),
+    gridImage: preview("Obrázek ChatGPT 29. 11. 2026 13_43_56.png"),
+    checkoutImage: preview("Obrázek ChatGPT 29. 11. 2026 13_43_56.png"),
     media: {
-      colour: preview("brain-heart-kubist.png"),
+      colour: preview("Obrázek ChatGPT 29. 11. 2026 13_43_56.png"),
       blackAndWhite: preview("brain-heart-concept.png"),
       onSkin: asset("brain-heart-on-skin.webp"),
     }, sizes: sharedSizes,
