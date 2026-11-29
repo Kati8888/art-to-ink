@@ -81,20 +81,34 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
 
         <div className="mx-auto w-full max-w-3xl">
           <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">On Skin</p>
-          <div className="w-full aspect-square overflow-hidden border border-zinc-800 bg-black flex items-center justify-center">
-            {product.media.onSkin ? (
+          {Array.isArray(product.media.onSkin) ? (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              {product.media.onSkin.map((src, index) => (
+                <div key={src} className="aspect-square overflow-hidden border border-zinc-800 bg-black">
+                  <img
+                    src={src}
+                    alt={`${product.title} — On Skin ${index + 1}`}
+                    className="block h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+              ))}
+            </div>
+          ) : product.media.onSkin ? (
+            <div className="aspect-square w-full overflow-hidden border border-zinc-800 bg-black">
               <img
                 src={product.media.onSkin}
                 alt={`${product.title} — On Skin`}
-                className="block w-full h-full object-cover bg-black"
+                className="block h-full w-full object-cover"
                 decoding="async"
               />
-            ) : (
-              <p className="max-w-md p-6 text-center text-sm text-zinc-400">
-                On-skin preview is not uploaded yet. The original artwork is not displayed here.
-              </p>
-            )}
-          </div>
+            </div>
+          ) : (
+            <p className="border border-zinc-800 p-6 text-center text-sm text-zinc-400">
+              On-skin preview is not uploaded yet. The original artwork is not displayed here.
+            </p>
+          )}
         </div>
 
         {product.media.detailPreview && (
