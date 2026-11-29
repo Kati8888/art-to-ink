@@ -25,7 +25,7 @@ export const tattooDesigns: TattooDesign[] = [
       blackAndWhite: preview("brain-heart-concept.png"),
       onSkin: asset("aura-of-pete-on-skin.webp"),
     }, sizes: sharedSizes,
-  }
+  },
   {
     id: "lion-heart", title: "Lion Heart", slug: "lion-heart",
     category: "Original Tattoo Artwork",
@@ -49,7 +49,7 @@ export const tattooDesigns: TattooDesign[] = [
       blackAndWhite: preview("product-aura-of-pete.webp"),
       onSkin: asset("mrs-beer-on-skin.webp"),
     }, sizes: sharedSizes,
-  }
+  },
   {
     id: "war-mask", title: "War Mask", slug: "war-mask",
     category: "Original Tattoo Artwork",
@@ -85,7 +85,7 @@ export const tattooDesigns: TattooDesign[] = [
       blackAndWhite: preview("mrs-beer-concept.png"),
       onSkin: asset("brain-heart-on-skin.webp"),
     }, sizes: sharedSizes,
-  }
+  },
   {
     id: "goodbye-london", title: "Good Bye, London", slug: "good-bye-london",
     category: "Original Tattoo Artwork",
@@ -97,7 +97,7 @@ export const tattooDesigns: TattooDesign[] = [
       blackAndWhite: preview("goodbye-london-concept.png"),
       onSkin: asset("goodbye-london-on-skin.webp"),
     }, sizes: sharedSizes,
-  }
+  },
   {
     id: "war-inside", title: "War Inside", slug: "war-inside",
     category: "Original Tattoo Artwork",
@@ -136,7 +136,7 @@ export const tattooDesigns: TattooDesign[] = [
       blackAndWhite: preview("brain-heart-concept.png"),
       onSkin: asset("aura-of-pete-on-skin.webp"),
     }, sizes: sharedSizes,
-  }
+  },
   {
     id: "lion-heart", title: "Lion Heart", slug: "lion-heart",
     category: "Original Tattoo Artwork",
@@ -160,7 +160,7 @@ export const tattooDesigns: TattooDesign[] = [
       blackAndWhite: preview("product-aura-of-pete.webp"),
       onSkin: asset("mrs-beer-on-skin.webp"),
     }, sizes: sharedSizes,
-  }
+  },
   {
     id: "war-mask", title: "War Mask", slug: "war-mask",
     category: "Original Tattoo Artwork",
@@ -196,7 +196,7 @@ export const tattooDesigns: TattooDesign[] = [
       blackAndWhite: preview("mrs-beer-concept.png"),
       onSkin: asset("brain-heart-on-skin.webp"),
     }, sizes: sharedSizes,
-  }
+  },
   {
     id: "goodbye-london", title: "Good Bye, London", slug: "good-bye-london",
     category: "Original Tattoo Artwork",
@@ -208,7 +208,7 @@ export const tattooDesigns: TattooDesign[] = [
       blackAndWhite: preview("goodbye-london-concept.png"),
       onSkin: asset("goodbye-london-on-skin.webp"),
     }, sizes: sharedSizes,
-  }
+  },
   {
     id: "war-inside", title: "War Inside", slug: "war-inside",
     category: "Original Tattoo Artwork",
