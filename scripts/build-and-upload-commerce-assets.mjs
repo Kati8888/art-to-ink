@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { readFile, mkdtemp, writeFile, rm } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
+import { deflateRawSync } from "node:zlib";
 import { execFileSync } from "node:child_process";
 
 const root = process.argv[2];
