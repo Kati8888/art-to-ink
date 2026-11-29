@@ -26,7 +26,7 @@ export const tattooDesigns: TattooDesign[] = [
       onSkin: [
         asset("Barevné tetování v útulné kavárně.webp"),
         asset("Portrét s barevným tetováním při západu slunce.webp"),
-        asset("Portrét s výrazným barevným tetováním.webp"),
+        asset("Rudovláska na pařížské terase při západu slunce.webp"),
         asset("Portrét ženy s barevným tetováním.webp"),
       ],
     }, sizes: sharedSizes,
