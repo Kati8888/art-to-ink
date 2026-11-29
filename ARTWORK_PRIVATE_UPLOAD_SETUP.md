@@ -1,17 +1,42 @@
-# ART TO INK — private artwork storage
+# ART TO INK — private artwork delivery
 
-## Current production storage
-The production Worker uses the Cloudflare KV namespace bound as `ARTWORK_FILES` (namespace ID `de03271ad6ff4435959f9e7d2581984a`). This namespace is private: it is not exposed through a public hostname or static asset route. The API accesses it server-side through the Worker binding.
+## Current implementation target
 
-A live Cloudflare API inspection confirmed 80 objects across 8 product collections: four PNG sizes (1,200 / 2,000 / 3,200 / 4,000 px) and one ZIP per colour / black-and-white format. Checkout checks that each selected private object exists before creating a Stripe session. The webhook creates order-bound, expiring download tokens, and `/api/download/[token]` streams the private object only when the associated order is fulfilled and the token is valid.
+Paid artwork files are delivered from the private Cloudflare R2 bucket `art-to-ink-private-artwork` through the Worker binding `ARTWORK_BUCKET`. The bucket must have public access and the r2.dev domain disabled. Customers receive 24-hour, order-bound application download links; the application streams the object after validating the token, order state, expiry and refund status.
 
-## Uploading or replacing artwork
-Use the existing script `scripts/upload-private-artwork-kv.mjs` and its documented source-pack layout. Run it from a trusted local terminal with Wrangler authenticated to the correct Cloudflare account. Do not paste Cloudflare API tokens or artwork source files into ChatGPT or commit private source files into `public/`.
+## R2 activation prerequisite
 
-Before an upload, inspect the script's required source file list and output keys. It writes to the KV namespace configured in the script / Worker. Verify uploaded keys and metadata in Cloudflare before publishing related D1 variants.
+The connected Cloudflare account currently reports that R2 must first be enabled in the Cloudflare Dashboard. Enable R2, create the private bucket `art-to-ink-private-artwork`, then deploy the Worker configuration containing the `ARTWORK_BUCKET` binding. Do not deploy the R2-only storage adapter before the bucket is provisioned.
 
-## Public assets
-Only low-resolution promotional/gallery previews should be kept in `public/assets`. Full-resolution transparent PNGs and ZIP archives must live in the private KV namespace (or a future private R2 bucket) and must never be referenced as direct public URLs. The two public transparent Seahorse original PNGs were removed after their matching private Assimilation product files were confirmed in KV.
+## Exact object names
 
-## R2
-R2 is not currently enabled for this Cloudflare account. The existing application is implemented against KV, and the current private assets are already in KV. Migrating to R2 requires enabling R2, creating a private bucket, changing the Worker binding and storage adapter, migrating every object, and verifying all catalogue object keys before switching checkout. Do not configure an empty R2 bucket and assume it contains the files.
+The canonical SKU map is `src/config/artworkMapping.ts`. It maps all 80 SKUs to flat object keys of the form:
+
+- `{designId}_{color|bw}_{mini|small|detailed|premium}.png`
+- `{designId}_{color|bw}_collection.zip`
+
+See `R2_ARTWORK_OBJECT_CHECKLIST.md` for the complete exact upload list. The D1 catalogue migration `migrations/0003_canonical_r2_artwork_catalogue.sql` publishes the same object keys and EUR prices.
+
+## Upload process
+
+The upload script `scripts/build-and-upload-commerce-assets.mjs` expects 16 private source PNGs arranged as:
+
+```
+<source-pack>/<designId>/<color|bw>/original.png
+```
+
+Run from a trusted local terminal after enabling R2 and authenticating Wrangler:
+
+```bash
+pnpm commerce:upload-assets "/path/to/artwork-pack"
+```
+
+It generates four PNG exports (1,200 / 2,000 / 3,200 / 4,000 px longest edge) and one ZIP collection for each design/variant pair, then uploads 80 private objects to R2. It does not publish any object URL. Verify the bucket object list against the checklist before enabling checkout.
+
+## Security
+
+- Never commit original deliverable PNGs or ZIPs to GitHub.
+- Never put paid originals in `public/`.
+- Never enable public bucket access, `r2.dev`, or a public custom domain.
+- Do not put Cloudflare, Stripe, or Resend secrets in source control.
+- Checkout refuses payment unless the exact SKU object exists in the private R2 binding.
