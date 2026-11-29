@@ -10,14 +10,14 @@ const DESIGNS = [
   "assimilation-seahorses", "mrs-beer", "goodbye-london", "war-inside",
 ];
 const HINTS = {
-  "brain-heart": ["brain-heart", "golden-heart"],
+  "brain-heart": ["portrait-colour"],
   "lion-heart": ["lion-heart", "lion-portrait"],
-  "aura-of-pete": ["aura-of-pete", "aura", "pete", "portrait-colour"],
-  "war-mask": ["war-mask", "tank-portrait"],
+  "aura-of-pete": ["aura-of-pete", "aura", "pete"],
+  "war-mask": ["war-mask", "war-portrait"],
   "assimilation-seahorses": ["assimilation-seahorses", "seahorses"],
   "mrs-beer": ["mrs-beer", "redhead-watercolour"],
   "goodbye-london": ["goodbye-london", "london-bridge"],
-  "war-inside": ["war-inside", "war-portrait"],
+  "war-inside": ["war-inside", "tank-portrait"],
 };
 const SEAHORSES_COLOR = path.join(ROOT, "assets", "01-seahorses-colour-transparent-original.png");
 const SEAHORSES_BW = path.join(ROOT, "assets", "02-seahorses-black-white-transparent-original.png");
