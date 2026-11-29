@@ -52,7 +52,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-aura-of-pete.webp"),
       blackAndWhite: preview("product-aura-of-pete.webp"),
-      onSkin: asset("mrs-beer-on-skin.webp"),
+      onSkin: asset("Portrét s výrazným barevným tetováním (1).webp"),
     }, sizes: sharedSizes,
   },
   {
