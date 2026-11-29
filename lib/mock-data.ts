@@ -35,7 +35,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-mrs-beer.webp"),
       blackAndWhite: preview("product-mrs-beer-bw.webp"),
-      onSkin: preview("product-mrs-beer.webp"),
+      onSkin: "",
     }, sizes: sharedSizes,
   },
   {
@@ -47,7 +47,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-goodbye-london.webp"),
       blackAndWhite: preview("product-goodbye-london-bw.webp"),
-      onSkin: preview("product-goodbye-london.webp"),
+      onSkin: "",
     }, sizes: sharedSizes,
   },
   {
@@ -59,7 +59,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-war-inside.webp"),
       blackAndWhite: preview("product-war-inside-bw.webp"),
-      onSkin: preview("product-war-inside.webp"),
+      onSkin: "",
     }, sizes: sharedSizes,
   },
   {
@@ -71,7 +71,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-brain-heart.webp"),
       blackAndWhite: preview("product-brain-heart-bw.webp"),
-      onSkin: preview("product-brain-heart.webp"),
+      onSkin: "",
     }, sizes: sharedSizes,
   },
   {
@@ -83,7 +83,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-lion-heart.webp"),
       blackAndWhite: preview("product-lion-heart-bw.webp"),
-      onSkin: preview("product-lion-heart.webp"),
+      onSkin: "",
     }, sizes: sharedSizes,
   },
   {
@@ -107,7 +107,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-war-mask.webp"),
       blackAndWhite: preview("product-war-mask-bw.webp"),
-      onSkin: preview("product-war-mask.webp"),
+      onSkin: "",
     }, sizes: sharedSizes,
   },
 ];
