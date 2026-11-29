@@ -7,19 +7,7 @@ export interface D1Statement {
   all<T = unknown>(): Promise<D1Result<T>>;
   run(): Promise<D1Result>;
 }
-export interface D1Database {
-  prepare(query: string): D1Statement;
-  batch<T = unknown>(statements: D1Statement[]): Promise<D1Result<T>[]>;
-}
-export interface KVObjectMetadata {
-  contentType?: string;
-  byteSize?: number;
-  [key: string]: unknown;
-}
-export interface KVNamespace {
-  get(key: string, type: "stream"): Promise<ReadableStream<Uint8Array> | null>;
-  getWithMetadata(key: string, type: "stream"): Promise<{ value: ReadableStream<Uint8Array> | null; metadata: KVObjectMetadata | null }>;
-}
+export interface D1Database { prepare(query: string): D1Statement; batch<T = unknown>(statements: D1Statement[]): Promise<D1Result<T>[]>; }
 export interface PrivateFile {
   body: ReadableStream<Uint8Array>;
   size?: number;
@@ -29,50 +17,30 @@ export interface PrivateFileStore {
   head(key: string): Promise<{ key: string; size: number; httpMetadata?: { contentType?: string } } | null>;
   get(key: string): Promise<PrivateFile | null>;
 }
-
-function createPrivateFileStore(kv: KVNamespace): PrivateFileStore {
-  return {
-    async head(key) {
-      const result = await kv.getWithMetadata(key, "stream");
-      if (!result.value) return null;
-
-      // Older uploads stored the variant label under metadata.size, not the byte count.
-      // Prefer byteSize on corrected uploads; otherwise count the existing private stream.
-      let byteSize = typeof result.metadata?.byteSize === "number" ? result.metadata.byteSize : 0;
-      if (byteSize <= 0) {
-        const reader = result.value.getReader();
-        try {
-          while (true) {
-            const chunk = await reader.read();
-            if (chunk.done) break;
-            byteSize += chunk.value.byteLength;
-          }
-        } finally {
-          reader.releaseLock();
-        }
-      } else {
-        await result.value.cancel();
-      }
-
-      if (byteSize <= 0) return null;
-      return { key, size: byteSize, httpMetadata: { contentType: result.metadata?.contentType } };
-    },
-    async get(key) {
-      const result = await kv.getWithMetadata(key, "stream");
-      if (!result.value) return null;
-      return {
-        body: result.value,
-        size: typeof result.metadata?.byteSize === "number" ? result.metadata.byteSize : undefined,
-        httpMetadata: { contentType: result.metadata?.contentType },
-      };
-    },
-  };
+export interface R2Bucket {
+  head(key: string): Promise<{ key: string; size: number; httpMetadata?: { contentType?: string } } | null>;
+  get(key: string): Promise<{
+    body: ReadableStream<Uint8Array>;
+    size: number;
+    httpMetadata?: { contentType?: string };
+  } | null>;
 }
 
 export async function getCommerceBindings() {
   const { env } = await getCloudflareContext({ async: true });
-  const bindings = env as unknown as { DB?: D1Database; ARTWORK_FILES?: KVNamespace };
+  const bindings = env as unknown as { DB?: D1Database; ARTWORK_BUCKET?: R2Bucket };
   if (!bindings.DB) throw new Error("Cloudflare D1 binding DB is not configured.");
-  if (!bindings.ARTWORK_FILES) throw new Error("Cloudflare KV binding ARTWORK_FILES is not configured.");
-  return { db: bindings.DB, files: createPrivateFileStore(bindings.ARTWORK_FILES) };
+  if (!bindings.ARTWORK_BUCKET) throw new Error("Private Cloudflare R2 binding ARTWORK_BUCKET is not configured.");
+  const files: PrivateFileStore = {
+    async head(key) {
+      const object = await bindings.ARTWORK_BUCKET!.head(key);
+      return object ? { key: object.key, size: object.size, httpMetadata: object.httpMetadata } : null;
+    },
+    async get(key) {
+      const object = await bindings.ARTWORK_BUCKET!.get(key);
+      if (!object) return null;
+      return { body: object.body, size: object.size, httpMetadata: object.httpMetadata };
+    },
+  };
+  return { db: bindings.DB, files };
 }
