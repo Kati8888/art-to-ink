@@ -40,7 +40,10 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("lion-heart-1.png"),
       blackAndWhite: preview("lion-heart-2.png"),
-      onSkin: asset("lion-heart-on-skin.webp"),
+      onSkin: [
+        asset("Portrét s barevným tetováním lva.webp"),
+        asset("Portrét ženy s barevným tetováním lva.webp"),
+      ],
     }, sizes: sharedSizes,
   },
   {
