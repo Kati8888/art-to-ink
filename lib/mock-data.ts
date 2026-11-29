@@ -18,7 +18,7 @@ export const tattooDesigns: TattooDesign[] = [
     id: "sea-dragons", title: "Assimilation — Seahorses", slug: "assimilation-seahorses",
     category: "Original Tattoo Artwork",
     description: "The linked seahorse artwork from the public ART TO INK gallery.",
-    gridImage: asset("assimilation-model.webp"),
+    gridImage: preview("product-seahorses.webp"),
     checkoutImage: preview("product-seahorses.webp"),
     media: {
       colour: preview("product-seahorses.webp"),
@@ -90,12 +90,12 @@ export const tattooDesigns: TattooDesign[] = [
     id: "faces-within", title: "Aura of Pete", slug: "aura-of-pete",
     category: "Original Tattoo Artwork",
     description: "The original golden woman-and-lion artwork, prepared for tattoo artists.",
-    gridImage: asset("faces-within.jpg"),
-    checkoutImage: asset("faces-within.jpg"),
+    gridImage: preview("product-aura-of-pete.webp"),
+    checkoutImage: preview("product-aura-of-pete.webp"),
     media: {
-      colour: asset("faces-within.jpg"),
-      blackAndWhite: asset("faces-within.jpg"),
-      onSkin: asset("faces-within.jpg"),
+      colour: preview("product-aura-of-pete.webp"),
+      blackAndWhite: preview("product-aura-of-pete.webp"),
+      onSkin: "",
     }, sizes: sharedSizes,
   },
   {
