@@ -14,10 +14,10 @@
   "observability": {
     "enabled": true
   },
-  "kv_namespaces": [
+  "r2_buckets": [
     {
-      "binding": "ARTWORK_FILES",
-      "id": "de03271ad6ff4435959f9e7d2581984a"
+      "binding": "ARTWORK_BUCKET",
+      "bucket_name": "art-to-ink-private-artwork"
     }
   ],
   "d1_databases": [
