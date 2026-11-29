@@ -20,7 +20,8 @@ const HINTS = {
   "goodbye-london": ["goodbye-london", "london-bridge"],
   "war-inside": ["war-inside", "war-portrait"],
 };
-const BW_SEAHORSES = path.join(ROOT, "assets", "02-seahorses-black-white-transparent-original.png");\nconst COLOR_SEAHORSES = path.join(ROOT, "assets", "01-seahorses-colour-transparent-original.png");
+const BW_SEAHORSES = path.join(ROOT, "assets", "02-seahorses-black-white-transparent-original.png");
+const COLOR_SEAHORSES = path.join(ROOT, "assets", "01-seahorses-colour-transparent-original.png");
 
 async function walk(dir) {
   let entries;
