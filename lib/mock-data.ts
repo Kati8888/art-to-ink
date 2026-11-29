@@ -23,7 +23,12 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("Obrázek ChatGPT 29. 11. 2026 13_43_56.png"),
       blackAndWhite: preview("brain-heart-concept.png"),
-      onSkin: asset("brain heart.webp"),
+      onSkin: [
+        asset("Barevné tetování v útulné kavárně.webp"),
+        asset("Portrét s barevným tetováním při západu slunce.webp"),
+        asset("Portrét s výrazným barevným tetováním.webp"),
+        asset("Portrét ženy s barevným tetováním.webp"),
+      ],
     }, sizes: sharedSizes,
   },
   {
