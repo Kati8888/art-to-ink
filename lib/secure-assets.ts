@@ -1,43 +1,32 @@
 import type { DesignSize } from "@/lib/products";
+import type { ArtworkVariant } from "@/src/config/artworkMapping";
+import { getArtworkAsset } from "@/src/config/artworkMapping";
 
 export type ArtworkFormat = "colour" | "blackAndWhite";
 
-/**
- * Private object paths must match scripts/upload-private-artwork-kv.mjs and the
- * existing catalogue IDs. Keep the public product ID separate from the storage
- * folder name: several legacy product IDs intentionally differ.
- */
-const storageSlugByProductId: Record<string, string> = {
-  "sea-dragons": "assimilation-seahorses",
-  "mrs-beer": "mrs-beer",
-  "goodbye-london": "good-bye-london",
-  "war-inside": "war-inside",
+const canonicalDesignId: Record<string, string> = {
   "brain-heart": "brain-heart",
   "lion-heart": "lion-heart",
   "faces-within": "aura-of-pete",
+  "aura-of-pete": "aura-of-pete",
   "war-mask": "war-mask",
+  "sea-dragons": "assimilation-seahorses",
+  "assimilation-seahorses": "assimilation-seahorses",
+  "mrs-beer": "mrs-beer",
+  "goodbye-london": "goodbye-london",
+  "good-bye-london": "goodbye-london",
+  "war-inside": "war-inside",
 };
 
-const sizes: Partial<Record<DesignSize, number>> = {
-  mini: 1200,
-  small: 2000,
-  detailed: 3200,
-  premium: 4000,
-};
+export function getArtworkSku(productId: string, size: DesignSize, format: ArtworkFormat): string | null {
+  const designId = canonicalDesignId[productId];
+  if (!designId) return null;
+  const variant: ArtworkVariant = format === "colour" ? "color" : "bw";
+  const sku = `${designId}__${variant}__${size}`;
+  return getArtworkAsset(sku) ? sku : null;
+}
 
-export function getSecureDownloadObject(
-  productId: string,
-  size: DesignSize,
-  format: ArtworkFormat,
-): string | null {
-  const storageSlug = storageSlugByProductId[productId];
-  if (!storageSlug) return null;
-
-  if (size === "collection") {
-    return `${storageSlug}/${storageSlug}-${format}-complete-collection.zip`;
-  }
-
-  const pixels = sizes[size];
-  if (!pixels) return null;
-  return `${storageSlug}/${storageSlug}-${format}-${pixels}.png`;
+export function getSecureDownloadObject(productId: string, size: DesignSize, format: ArtworkFormat): string | null {
+  const sku = getArtworkSku(productId, size, format);
+  return sku ? getArtworkAsset(sku)?.objectKey ?? null : null;
 }
