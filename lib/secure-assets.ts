@@ -18,6 +18,8 @@ const canonicalDesignId: Record<string, string> = {
   "war-inside": "war-inside",
 };
 
+export function getCanonicalArtworkDesignId(productId: string): string | null { return canonicalDesignId[productId] ?? null; }
+
 export function getArtworkSku(productId: string, size: DesignSize, format: ArtworkFormat): string | null {
   const designId = canonicalDesignId[productId];
   if (!designId) return null;
