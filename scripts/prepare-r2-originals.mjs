@@ -13,14 +13,14 @@ const DESIGNS = [
 const HINTS = {
   "brain-heart": ["brain-heart", "golden-heart"],
   "lion-heart": ["lion-heart", "lion-portrait"],
-  "aura-of-pete": ["aura-of-pete", "aura", "pete"],
+  "aura-of-pete": ["aura-of-pete", "aura", "pete", "portrait-colour"],
   "war-mask": ["war-mask", "tank-portrait"],
   "assimilation-seahorses": ["assimilation-seahorses", "seahorses"],
   "mrs-beer": ["mrs-beer", "redhead-watercolour"],
   "goodbye-london": ["goodbye-london", "london-bridge"],
   "war-inside": ["war-inside", "war-portrait"],
 };
-const BW_SEAHORSES = path.join(ROOT, "assets", "02-seahorses-black-white-transparent-original.png");
+const BW_SEAHORSES = path.join(ROOT, "assets", "02-seahorses-black-white-transparent-original.png");\nconst COLOR_SEAHORSES = path.join(ROOT, "assets", "01-seahorses-colour-transparent-original.png");
 
 async function walk(dir) {
   let entries;
@@ -70,7 +70,7 @@ function selectColor(design) {
   const hints = HINTS[design];
   const matched = candidates
     .filter(c => c.transparent && score(c, hints) > 0)
-    .sort((a, b) => b.longEdge - a.longEdge || score(b, hints) - score(a, hints));
+    .sort((a, b) => score(b, hints) - score(a, hints) || b.longEdge - a.longEdge);
   if (!matched.length) throw new Error(`No transparent master.png/large.png source matched ${design}. Check HINTS/source assets.`);
   const bestScore = score(matched[0], hints);
   const tied = matched.filter(c => score(c, hints) === bestScore && c.longEdge === matched[0].longEdge);
