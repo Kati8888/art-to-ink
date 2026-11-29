@@ -83,7 +83,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("prepared-mrs-beer.webp"),
       blackAndWhite: preview("mrs-beer-concept.png"),
-      onSkin: asset("brain-heart-on-skin.webp"),
+      onSkin: asset("mrs beer.webp"),
     }, sizes: sharedSizes,
   },
   {
