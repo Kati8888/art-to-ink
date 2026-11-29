@@ -13,6 +13,8 @@ export interface TattooDesign {
     colour: string;
     blackAndWhite: string;
     onSkin: string;
+    /** Optional second product-detail image, shown below the on-skin preview. */
+    detailPreview?: string;
   };
   sizes: {
     mini: { price: number; label: string; details: string };
