@@ -14,6 +14,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
   const [deliveryReady, setDeliveryReady] = useState(false);
   const [checkingDelivery, setCheckingDelivery] = useState(true);
   const [error, setError] = useState("");
+  const [expandedImage, setExpandedImage] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
     setCheckingDelivery(true);
@@ -29,11 +30,14 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        if (expandedImage) setExpandedImage(null);
+        else onClose();
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [onClose, expandedImage]);
 
   async function addToCart() {
     setError("");
@@ -84,26 +88,22 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
           {Array.isArray(product.media.onSkin) ? (
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {product.media.onSkin.map((src, index) => (
-                <div key={src} className="aspect-square overflow-hidden border border-zinc-800 bg-black">
-                  <img
-                    src={src}
-                    alt={`${product.title} — On Skin ${index + 1}`}
-                    className="block h-full w-full object-cover"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
+                <button key={src} type="button" onClick={() => setExpandedImage(src)}
+                  aria-label={`Enlarge ${product.title} — On Skin ${index + 1}`}
+                  className="group relative aspect-square overflow-hidden border border-zinc-800 bg-black focus:outline-none focus:ring-2 focus:ring-amber-400">
+                  <img src={src} alt={`${product.title} — On Skin ${index + 1}`}
+                    className="block h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
+                  <span className="absolute bottom-2 right-2 bg-black/75 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100">＋ Enlarge</span>
+                </button>
               ))}
             </div>
           ) : product.media.onSkin ? (
-            <div className="aspect-square w-full overflow-hidden border border-zinc-800 bg-black">
-              <img
-                src={product.media.onSkin}
-                alt={`${product.title} — On Skin`}
-                className="block h-full w-full object-cover"
-                decoding="async"
-              />
-            </div>
+            <button type="button" onClick={() => setExpandedImage(product.media.onSkin as string)}
+              aria-label={`Enlarge ${product.title} — On Skin`}
+              className="group relative block aspect-square w-full overflow-hidden border border-zinc-800 bg-black focus:outline-none focus:ring-2 focus:ring-amber-400">
+              <img src={product.media.onSkin} alt={`${product.title} — On Skin`} className="block h-full w-full object-cover" decoding="async" />
+              <span className="absolute bottom-2 right-2 bg-black/75 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100">＋ Enlarge</span>
+            </button>
           ) : (
             <p className="border border-zinc-800 p-6 text-center text-sm text-zinc-400">
               On-skin preview is not uploaded yet. The original artwork is not displayed here.
@@ -111,6 +111,14 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
           )}
         </div>
 
+        {expandedImage && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/95 p-3 sm:p-8" role="dialog" aria-modal="true" aria-label="Expanded image preview"
+            onMouseDown={(event) => { if (event.target === event.currentTarget) setExpandedImage(null); }}>
+            <button type="button" onClick={() => setExpandedImage(null)} aria-label="Close enlarged image"
+              className="absolute right-4 top-4 z-10 border border-white/40 bg-black/70 px-4 py-3 text-sm text-white hover:bg-zinc-800">✕ Close</button>
+            <img src={expandedImage} alt={`${product.title} — enlarged On Skin preview`} className="max-h-[92dvh] max-w-[96vw] object-contain" />
+          </div>
+        )}
         {product.media.detailPreview && (
           <div className="mx-auto mt-6 w-full max-w-3xl">
             <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">Additional view</p>
