@@ -96,6 +96,21 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
           </div>
         </div>
 
+        {product.media.detailPreview && (
+          <div className="mx-auto mt-6 w-full max-w-3xl">
+            <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">Additional view</p>
+            <div className="w-full overflow-hidden border border-zinc-800 bg-black">
+              <img
+                src={product.media.detailPreview}
+                alt={`${product.title} — additional artwork view`}
+                className="block h-auto w-full object-contain"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+          </div>
+        )}
+
         <div className="mt-8 grid grid-cols-1 gap-8 border-t border-zinc-800 pt-6 lg:grid-cols-2">
           <div>
             <h3 className="mb-4 text-xs uppercase tracking-widest text-zinc-400">Artwork size & files</h3>
