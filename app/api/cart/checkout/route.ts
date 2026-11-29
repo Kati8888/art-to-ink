@@ -48,6 +48,7 @@ export async function POST(request: Request) {
       skus.push(sku);
     }
     if (new Set(skus).size !== skus.length) return NextResponse.json({ error: "Please combine duplicate cart items before checkout." }, { status: 400 });
+    if (skus.join(",").length > 500) return NextResponse.json({ error: "This cart has too many distinct designs for one checkout. Please split it into two orders." }, { status: 400 });
 
     const { db, files } = await getCommerceBindings();
     const clauses = normalizedItems.map(() => "(v.product_slug = ? AND v.variant_key = ? AND v.artwork_format = ?)").join(" OR ");
