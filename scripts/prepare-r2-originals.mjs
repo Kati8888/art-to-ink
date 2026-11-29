@@ -4,12 +4,11 @@ import path from "node:path";
 
 const ROOT = process.cwd();
 const OUTPUT = path.join(ROOT, "ART-TO-INK-R2-UPLOAD");
+const INBOX = path.join(ROOT, "originals-inbox");
 const DESIGNS = [
   "brain-heart", "lion-heart", "aura-of-pete", "war-mask",
   "assimilation-seahorses", "mrs-beer", "goodbye-london", "war-inside",
 ];
-
-// Folder/file-name hints only associate sources; the script refuses ambiguous matches.
 const HINTS = {
   "brain-heart": ["brain-heart", "golden-heart"],
   "lion-heart": ["lion-heart", "lion-portrait"],
@@ -20,8 +19,9 @@ const HINTS = {
   "goodbye-london": ["goodbye-london", "london-bridge"],
   "war-inside": ["war-inside", "war-portrait"],
 };
-const BW_SEAHORSES = path.join(ROOT, "assets", "02-seahorses-black-white-transparent-original.png");
-const COLOR_SEAHORSES = path.join(ROOT, "assets", "01-seahorses-colour-transparent-original.png");
+const SEAHORSES_COLOR = path.join(ROOT, "assets", "01-seahorses-colour-transparent-original.png");
+const SEAHORSES_BW = path.join(ROOT, "assets", "02-seahorses-black-white-transparent-original.png");
+const SKIP_DIRS = new Set([".git", "node_modules", ".next", ".vercel", "ART-TO-INK-R2-UPLOAD"]);
 
 async function walk(dir) {
   let entries;
@@ -29,74 +29,120 @@ async function walk(dir) {
   catch (error) { if (error.code === "ENOENT") return []; throw error; }
   const found = [];
   for (const entry of entries) {
+    if (entry.isDirectory() && SKIP_DIRS.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) found.push(...await walk(full));
-    else if (entry.isFile() && /^(master|large)\.png$/i.test(entry.name)) found.push(full);
+    else if (entry.isFile() && entry.name.toLowerCase().endsWith(".png")) found.push(full);
   }
   return found;
 }
 
 async function inspect(file) {
   const input = await readFile(file);
-  const image = sharp(input);
-  const meta = await image.metadata();
-  const { data, info } = await image.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const meta = await sharp(input).metadata();
+  const { data, info } = await sharp(input).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   let transparentPixels = 0;
   for (let i = 3; i < data.length; i += info.channels) if (data[i] < 255) transparentPixels++;
   return {
     file, input, width: meta.width ?? 0, height: meta.height ?? 0,
     hasAlpha: Boolean(meta.hasAlpha), transparentPixels,
-    transparent: Boolean(meta.hasAlpha && transparentPixels > 0),
+    transparent: transparentPixels > 0,
     longEdge: Math.max(meta.width ?? 0, meta.height ?? 0),
   };
 }
 
-const candidates = [];
-for (const root of ["prepared-artwork", "assets"]) {
-  for (const file of await walk(path.join(ROOT, root))) candidates.push(await inspect(file));
-}
-// Canonical seahorses original uses a descriptive filename rather than master.png/large.png.
-if (!candidates.some(c => c.file === COLOR_SEAHORSES)) candidates.push(await inspect(COLOR_SEAHORSES));
-
-console.log("\nSOURCE AUDIT — master.png / large.png");
-console.log("| Soubor | Rozlišení | hasAlpha | Průhledné pixely |");
-console.log("|---|---:|:---:|---:|");
-for (const c of candidates) {
-  console.log(`| ${path.relative(ROOT, c.file)} | ${c.width} × ${c.height} | ${c.hasAlpha} | ${c.transparentPixels.toLocaleString("en-US")} |`);
+const pngFiles = await walk(ROOT);
+const inspected = [];
+for (const file of pngFiles) {
+  try { inspected.push(await inspect(file)); }
+  catch (error) { console.warn(`SKIP unreadable PNG ${path.relative(ROOT, file)}: ${error.message}`); }
 }
 
-function score(candidate, hints) {
-  const normalized = path.relative(ROOT, candidate.file).toLowerCase().replaceAll("_", "-");
-  return hints.reduce((n, hint) => n + (normalized.includes(hint) ? hint.length + 10 : 0), 0);
+function normalized(file) {
+  return path.relative(ROOT, file).toLowerCase().replaceAll("_", "-");
 }
-function selectColor(design) {
-  const hints = HINTS[design];
-  const matched = candidates
-    .filter(c => c.transparent && score(c, hints) > 0)
-    .sort((a, b) => score(b, hints) - score(a, hints) || b.longEdge - a.longEdge);
-  if (!matched.length) throw new Error(`No transparent master.png/large.png source matched ${design}. Check HINTS/source assets.`);
-  const bestScore = score(matched[0], hints);
-  const tied = matched.filter(c => score(c, hints) === bestScore && c.longEdge === matched[0].longEdge);
-  if (tied.length > 1) throw new Error(`Ambiguous source for ${design}: ${tied.map(x => path.relative(ROOT, x.file)).join(", ")}`);
-  return matched[0];
+function matchesDesign(item, design) {
+  const name = normalized(item.file);
+  return HINTS[design].some(hint => name.includes(hint));
+}
+function displayTransparency(item) {
+  return item.transparent ? "ANO" : "NE";
+}
+function printAuditTable() {
+  console.log("\nKOMPLETNÍ AUDIT PNG — kandidáti pro všech 8 motivů");
+  console.log("| Motiv | Soubor | Rozměry (px) | Průhledné pozadí |");
+  console.log("|---|---|---:|:---:|");
+  for (const design of DESIGNS) {
+    const matches = inspected.filter(item => matchesDesign(item, design));
+    if (!matches.length) {
+      console.log(`| ${design} | — žádný pojmenovaný PNG kandidát — | — | — |`);
+      continue;
+    }
+    for (const item of matches) {
+      console.log(`| ${design} | ${path.relative(ROOT, item.file)} | ${item.width} × ${item.height} | ${displayTransparency(item)} |`);
+    }
+  }
+  console.log(`\nProhledáno PNG souborů v repozitáři: ${pngFiles.length}; úspěšně analyzováno: ${inspected.length}.`);
+}
+printAuditTable();
+
+function chooseColor(design) {
+  // Explicitly named final originals in inbox always take priority over repository assets.
+  const inboxPath = path.join(INBOX, `${design}.png`);
+  const inbox = inspected.find(item => path.resolve(item.file) === path.resolve(inboxPath));
+  if (inbox) return inbox;
+
+  // These two seahorse files are the previously verified canonical originals.
+  if (design === "assimilation-seahorses") {
+    return inspected.find(item => path.resolve(item.file) === path.resolve(SEAHORSES_COLOR));
+  }
+
+  // Legacy automatic selection is intentionally restricted to files explicitly named
+  // master.png / large.png; concept images and mockups are audit-only, never auto-selected.
+  const eligible = inspected.filter(item =>
+    matchesDesign(item, design) &&
+    /^(master|large)\.png$/i.test(path.basename(item.file)) &&
+    item.transparent
+  ).sort((a, b) => b.longEdge - a.longEdge);
+  if (!eligible.length) return null;
+  if (eligible.length > 1 && eligible[0].longEdge === eligible[1].longEdge) {
+    console.warn(`AMBIGUOUS ${design}: ${eligible.filter(x => x.longEdge === eligible[0].longEdge).map(x => path.relative(ROOT, x.file)).join(", ")}`);
+    return null;
+  }
+  return eligible[0];
 }
 
 await mkdir(OUTPUT, { recursive: true });
-const missing = [];
+const problems = [];
 for (const design of DESIGNS) {
-  const color = selectColor(design);
+  const color = chooseColor(design);
+  if (!color) {
+    problems.push(`${design}: chybí jednoznačný finální barevný originál; vlož ${design}.png do originals-inbox/`);
+    console.log(`\nMISSING ${design}: barevný originál nebyl bezpečně vybrán; pokračuji dalším motivem.`);
+    continue;
+  }
+  if (!color.transparent || color.longEdge < 3000) {
+    problems.push(`${design}: ${path.relative(ROOT, color.file)} nesplňuje průhlednost / min. 3000 px (má ${color.width}×${color.height})`);
+    console.log(`\nINVALID ${design}: ${path.relative(ROOT, color.file)} — ${color.width}×${color.height}, průhlednost: ${color.transparent ? "ANO" : "NE"}; přeskočeno.`);
+    continue;
+  }
+
   const colorOut = path.join(OUTPUT, design, "color", "original.png");
+  const bwOut = path.join(OUTPUT, design, "bw", "original.png");
   await mkdir(path.dirname(colorOut), { recursive: true });
+  await mkdir(path.dirname(bwOut), { recursive: true });
   await writeFile(colorOut, color.input);
 
-  const bwOut = path.join(OUTPUT, design, "bw", "original.png");
-  await mkdir(path.dirname(bwOut), { recursive: true });
   if (design === "assimilation-seahorses") {
-    const bw = await inspect(BW_SEAHORSES);
-    if (!bw.transparent) throw new Error("Existing seahorses BW source does not contain real transparent pixels.");
+    const bw = inspected.find(item => path.resolve(item.file) === path.resolve(SEAHORSES_BW));
+    if (!bw || !bw.transparent || bw.longEdge < 3000) {
+      problems.push("assimilation-seahorses: ověřený černobílý originál chybí nebo nesplňuje požadavky");
+      console.log("\nINVALID assimilation-seahorses: BW originál chybí / nemá průhlednost / má méně než 3000 px.");
+      continue;
+    }
     await writeFile(bwOut, bw.input);
   } else {
-    // Preserve the source alpha channel; apply a restrained tonal contrast lift for tattoo linework.
+    // Generate monochrome from the chosen color original while preserving its alpha channel.
     const bw = await sharp(color.input)
       .rotate()
       .greyscale()
@@ -108,15 +154,18 @@ for (const design of DESIGNS) {
 
   const colorMeta = await sharp(colorOut).metadata();
   const bwMeta = await sharp(bwOut).metadata();
-  const colorOk = color.transparent && color.longEdge >= 3000;
-  const bwInspect = await inspect(bwOut);
-  const bwOk = bwInspect.transparent && bwInspect.longEdge >= 3000;
-  if (!colorOk || !bwOk) missing.push({ design, color: !colorOk, bw: !bwOk });
-  console.log(`\nREADY ${design}: color ${colorMeta.width}×${colorMeta.height}; bw ${bwMeta.width}×${bwMeta.height}`);
+  const bwAudit = await inspect(bwOut);
+  if (!bwAudit.transparent || bwAudit.longEdge < 3000) {
+    problems.push(`${design}: vygenerovaná BW verze nesplňuje průhlednost / min. 3000 px`);
+  }
+  console.log(`\nREADY ${design}: color ${colorMeta.width}×${colorMeta.height}; bw ${bwMeta.width}×${bwMeta.height}; zdroj: ${path.relative(ROOT, color.file)}`);
 }
 
-console.log(`\nCreated source pack: ${path.relative(ROOT, OUTPUT)}`);
-if (missing.length) {
-  console.log("\nNEVYHOVUJÍCÍ MOTIVY (chybí průhlednost nebo alespoň 3000 px):");
-  for (const item of missing) console.log(`- ${item.design}: ${[item.color ? "color" : "", item.bw ? "bw" : ""].filter(Boolean).join(", ")}`);
-} else console.log("\nVšech 8 motivů má průhlednost a alespoň 3000 px na delší straně.");
+console.log(`\nPřipravený balíček: ${path.relative(ROOT, OUTPUT)}`);
+if (problems.length) {
+  console.error("\nNEVYŘEŠENÉ POLOŽKY — upload bude zastaven:");
+  for (const problem of problems) console.error(`- ${problem}`);
+  process.exitCode = 1;
+} else {
+  console.log("\nVšech 8 motivů má připravené barevné i BW originály s průhledností a min. 3000 px.");
+}
