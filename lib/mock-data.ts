@@ -102,11 +102,11 @@ export const tattooDesigns: TattooDesign[] = [
     id: "war-inside", title: "War Inside", slug: "war-inside",
     category: "Original Tattoo Artwork",
     description: "A dramatic portrait built around the helmet and inner-conflict motif.",
-    gridImage: preview("prepared-war-inside.webp"),
-    checkoutImage: preview("prepared-war-inside.webp"),
+    gridImage: preview("war-inside-final.png"),
+    checkoutImage: preview("war-inside-final.png"),
     media: {
-      colour: preview("prepared-war-inside.webp"),
-      blackAndWhite: preview("prepared-war-inside.webp"),
+      colour: preview("war-inside-final.png"),
+      blackAndWhite: preview("war-inside-final.png"),
       onSkin: asset("war-inside-on-skin.webp"),
     }, sizes: sharedSizes,
   }
