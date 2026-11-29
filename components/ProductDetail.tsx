@@ -44,10 +44,10 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
     setBusy(true);
     try {
       const key = "art-to-ink-guest-cart";
-      const current = JSON.parse(window.localStorage.getItem(key) ?? "[]") as Array<{ productSlug: string; variantKey: DesignSize; format: "colour" | "blackAndWhite"; quantity: number }>;
+      const current = JSON.parse(window.localStorage.getItem(key) ?? "[]") as Array<{ productSlug: string; variantKey: DesignSize; format: "colour" | "blackAndWhite"; quantity: number; intendedUse?: string }>;
       const existing = current.find((item) => item.productSlug === product.slug && item.variantKey === size && item.format === artworkFormat);
-      if (existing) existing.quantity = Math.min(20, existing.quantity + 1);
-      else current.push({ productSlug: product.slug, variantKey: size, format: artworkFormat, quantity: 1 });
+      if (existing) { existing.quantity = Math.min(20, existing.quantity + 1); existing.intendedUse = intendedUse; }
+      else current.push({ productSlug: product.slug, variantKey: size, format: artworkFormat, quantity: 1, intendedUse });
       window.localStorage.setItem(key, JSON.stringify(current));
       window.location.assign("/cart");
     } catch {
@@ -184,7 +184,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
               </fieldset>
               <label className="mb-4 block text-sm text-zinc-300">Intended use
                 <select value={intendedUse} onChange={(event) => setIntendedUse(event.target.value)} className="mt-2 w-full border border-zinc-800 bg-zinc-900 p-3 text-white">
-                  <option value="personal-tattoo">Personal tattoo</option><option value="professional-client-tattoo">Tattooing a client</option><option value="personal-reference">Personal reference only</option>
+                  <option value="personal-tattoo">My own tattoo</option><option value="professional-client-tattoo">Tattooing a client</option><option value="personal-reference">Personal reference</option>
                 </select>
               </label>
               <label className="mb-4 block text-sm text-zinc-300">Optional placement note
