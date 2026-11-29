@@ -24,6 +24,7 @@ export const tattooDesigns: TattooDesign[] = [
       colour: preview("product-seahorses.webp"),
       blackAndWhite: preview("product-seahorses-bw.webp"),
       onSkin: asset("assimilation-seahorses-on-skin.webp"),
+      detailPreview: asset("assimilation-seahorses-detail.webp"),
     }, sizes: sharedSizes,
   },
   {
@@ -60,6 +61,7 @@ export const tattooDesigns: TattooDesign[] = [
       colour: preview("product-war-inside.webp"),
       blackAndWhite: preview("product-war-inside-bw.webp"),
       onSkin: asset("war-inside-on-skin.webp"),
+      detailPreview: asset("war-inside-detail.webp"),
     }, sizes: sharedSizes,
   },
   {
@@ -84,6 +86,7 @@ export const tattooDesigns: TattooDesign[] = [
       colour: preview("product-lion-heart.webp"),
       blackAndWhite: preview("product-lion-heart-bw.webp"),
       onSkin: asset("lion-heart-on-skin.webp"),
+      detailPreview: asset("lion-heart-detail.webp"),
     }, sizes: sharedSizes,
   },
   {
@@ -108,6 +111,7 @@ export const tattooDesigns: TattooDesign[] = [
       colour: preview("product-war-mask.webp"),
       blackAndWhite: preview("product-war-mask-bw.webp"),
       onSkin: asset("war-mask-on-skin.webp"),
+      detailPreview: asset("war-mask-detail.webp"),
     }, sizes: sharedSizes,
   },
 ];
