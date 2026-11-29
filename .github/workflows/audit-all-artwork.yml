@@ -25,9 +25,26 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Audit every PNG and WEBP
         run: node scripts/audit-all-artwork.mjs
-      - name: Upload audit CSV
+      - name: Package every repository image for visual review
+        shell: bash
+        run: |
+          mkdir -p artwork-audit
+          find . -type f \\( -iname '*.png' -o -iname '*.webp' \\
+            \\) \\
+            -not -path './.git/*' \\
+            -not -path './node_modules/*' \\
+            -not -path './.next/*' \\
+            -not -path './.vercel/*' \\
+            -not -path './artwork-audit/*' \\
+            -print0 | xargs -0 -r zip -q -0 artwork-audit/all-repository-images.zip
+          test -s artwork-audit/all-repository-images.zip
+          echo "Image archive created:"
+          ls -lh artwork-audit/all-repository-images.zip
+      - name: Upload complete visual-review bundle
         uses: actions/upload-artifact@v4
         with:
-          name: art-to-ink-image-audit
-          path: artwork-audit/all-image-audit.csv
+          name: art-to-ink-visual-review
+          path: |
+            artwork-audit/all-image-audit.csv
+            artwork-audit/all-repository-images.zip
           if-no-files-found: error
