@@ -29,14 +29,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p artwork-audit
-          find . -type f \\( -iname '*.png' -o -iname '*.webp' \\
-            \\) \\
-            -not -path './.git/*' \\
-            -not -path './node_modules/*' \\
-            -not -path './.next/*' \\
-            -not -path './.vercel/*' \\
-            -not -path './artwork-audit/*' \\
-            -print0 | xargs -0 -r zip -q -0 artwork-audit/all-repository-images.zip
+          find . -type f \( -iname '*.png' -o -iname '*.webp' \) -not -path './.git/*' -not -path './node_modules/*' -not -path './.next/*' -not -path './.vercel/*' -not -path './artwork-audit/*' -print0 | xargs -0 -r zip -q -0 artwork-audit/all-repository-images.zip
           test -s artwork-audit/all-repository-images.zip
           echo "Image archive created:"
           ls -lh artwork-audit/all-repository-images.zip
