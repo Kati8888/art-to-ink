@@ -18,10 +18,10 @@ export const tattooDesigns: TattooDesign[] = [
     id: "sea-dragons", title: "Assimilation — Seahorses", slug: "assimilation-seahorses",
     category: "Original Tattoo Artwork",
     description: "The linked seahorse artwork from the public ART TO INK gallery.",
-    gridImage: preview("product-seahorses.webp"),
-    checkoutImage: preview("product-seahorses.webp"),
+    gridImage: preview("product-seahorses-no-text.webp"),
+    checkoutImage: preview("product-seahorses-no-text.webp"),
     media: {
-      colour: preview("product-seahorses.webp"),
+      colour: preview("product-seahorses-no-text.webp"),
       blackAndWhite: preview("product-seahorses-bw.webp"),
       onSkin: asset("assimilation-seahorses-on-skin.webp"),
       detailPreview: asset("assimilation-seahorses-detail.webp"),
