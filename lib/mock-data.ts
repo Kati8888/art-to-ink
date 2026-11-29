@@ -95,7 +95,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("goodbye-london-clean.png"),
       blackAndWhite: preview("goodbye-london-concept.png"),
-      onSkin: asset("goodbye-london-on-skin.webp"),
+      onSkin: asset("goodbye-london-on-skin-platinum.webp"),
     }, sizes: sharedSizes,
   },
   {
