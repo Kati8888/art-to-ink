@@ -23,7 +23,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-seahorses.webp"),
       blackAndWhite: preview("product-seahorses-bw.webp"),
-      onSkin: asset("assimilation-model.webp"),
+      onSkin: asset("assimilation-seahorses-on-skin.webp"),
     }, sizes: sharedSizes,
   },
   {
@@ -35,7 +35,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-mrs-beer.webp"),
       blackAndWhite: preview("product-mrs-beer-bw.webp"),
-      onSkin: "",
+      onSkin: asset("mrs-beer-on-skin.webp"),
     }, sizes: sharedSizes,
   },
   {
@@ -47,7 +47,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-goodbye-london.webp"),
       blackAndWhite: preview("product-goodbye-london-bw.webp"),
-      onSkin: "",
+      onSkin: asset("goodbye-london-on-skin.webp"),
     }, sizes: sharedSizes,
   },
   {
@@ -59,7 +59,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-war-inside.webp"),
       blackAndWhite: preview("product-war-inside-bw.webp"),
-      onSkin: "",
+      onSkin: asset("war-inside-on-skin.webp"),
     }, sizes: sharedSizes,
   },
   {
@@ -71,7 +71,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-brain-heart.webp"),
       blackAndWhite: preview("product-brain-heart-bw.webp"),
-      onSkin: "",
+      onSkin: asset("brain-heart-on-skin.webp"),
     }, sizes: sharedSizes,
   },
   {
@@ -83,7 +83,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-lion-heart.webp"),
       blackAndWhite: preview("product-lion-heart-bw.webp"),
-      onSkin: "",
+      onSkin: asset("lion-heart-on-skin.webp"),
     }, sizes: sharedSizes,
   },
   {
@@ -95,7 +95,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-aura-of-pete.webp"),
       blackAndWhite: preview("product-aura-of-pete.webp"),
-      onSkin: "",
+      onSkin: asset("aura-of-pete-on-skin.webp"),
     }, sizes: sharedSizes,
   },
   {
@@ -107,7 +107,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-war-mask.webp"),
       blackAndWhite: preview("product-war-mask-bw.webp"),
-      onSkin: "",
+      onSkin: asset("war-mask-on-skin.webp"),
     }, sizes: sharedSizes,
   },
 ];
