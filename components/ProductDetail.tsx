@@ -51,11 +51,6 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
       setBusy(false);
     }
   }
-
-  // Keep one clean artwork image in the detail view. Prefer the newly uploaded
-  // detail preview when present; otherwise use the product's colour artwork.
-  const detailImage = product.media.detailPreview || product.media.colour;
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/90 p-3 sm:p-6"
@@ -85,17 +80,36 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
         </div>
 
         <div className="mx-auto w-full max-w-3xl">
-          <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">Artwork preview</p>
-          <div className="w-full overflow-hidden border border-zinc-800 bg-black flex items-center justify-center">
-            <img
-              src={detailImage}
-              alt={`${product.title} — artwork preview`}
-              className="block h-auto max-h-[75vh] w-full object-contain"
-              loading="eager"
-              decoding="async"
-            />
+          <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">On Skin</p>
+          <div className="w-full aspect-square overflow-hidden border border-zinc-800 bg-black flex items-center justify-center">
+            {product.media.onSkin ? (
+              <img
+                src={product.media.onSkin}
+                alt={`${product.title} — On Skin`}
+                className="w-full h-full object-contain bg-black"
+              />
+            ) : (
+              <p className="max-w-md p-6 text-center text-sm text-zinc-400">
+                On-skin preview is not uploaded yet. The original artwork is not displayed here.
+              </p>
+            )}
           </div>
         </div>
+
+        {product.media.detailPreview && (
+          <div className="mx-auto mt-6 w-full max-w-3xl">
+            <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">Additional view</p>
+            <div className="w-full overflow-hidden border border-zinc-800 bg-black">
+              <img
+                src={product.media.detailPreview}
+                alt={`${product.title} — additional artwork view`}
+                className="block h-auto w-full object-contain"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+          </div>
+        )}
 
         <div className="mt-8 grid grid-cols-1 gap-8 border-t border-zinc-800 pt-6 lg:grid-cols-2">
           <div>
@@ -143,7 +157,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
                     Black &amp; White
                   </label>
                 </div>
-                <p className="mt-2 text-xs text-zinc-500">Choose the file version you want to receive. The preview above shows the artwork itself.</p>
+                <p className="mt-2 text-xs text-zinc-500">Choose the file version you want to receive. The preview above shows the design on skin.</p>
               </fieldset>
               <label className="mb-4 block text-sm text-zinc-300">Intended use
                 <select value={intendedUse} onChange={(event) => setIntendedUse(event.target.value)} className="mt-2 w-full border border-zinc-800 bg-zinc-900 p-3 text-white">
