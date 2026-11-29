@@ -27,7 +27,8 @@ export function TattooDesignGallery({ designs }: { designs: TattooDesign[] }) {
                 <img
                   src={design.gridImage ?? design.media.colour}
                   alt={`${design.title} — tattoo design collection`}
-                  className={`absolute inset-0 block w-full h-full ${design.id === "lion-heart" ? "lion-heart-primary object-contain scale-[1.12]" : "object-cover object-center"} ${design.id === "sea-dragons" ? "assimilation-artwork" : ""}`}
+                  className="absolute inset-0 block w-full h-full design-card-image"
+                  decoding="async"
                 />
               </div>
               <div className="design-card-copy">
