@@ -12,7 +12,7 @@ export interface TattooDesign {
   media: {
     colour: string;
     blackAndWhite: string;
-    onSkin: string;
+    onSkin: string | string[];
     /** Optional second product-detail image, shown below the on-skin preview. */
     detailPreview?: string;
   };
