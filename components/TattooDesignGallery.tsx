@@ -23,11 +23,11 @@ export function TattooDesignGallery({ designs }: { designs: TattooDesign[] }) {
               aria-label={`View ${design.title} artwork and options`}
               className="block w-full text-left"
             >
-              <div className="relative flex w-full h-[350px] min-h-[350px] items-center justify-center overflow-hidden bg-zinc-900">
+              <div className="relative block w-full h-[350px] min-h-[350px] overflow-hidden bg-zinc-900">
                 <img
                   src={design.gridImage ?? design.media.colour}
                   alt={`${design.title} — tattoo design collection`}
-                  className="absolute inset-0 block w-full h-full design-card-image"
+                  className="absolute inset-0 block w-full h-full object-cover design-card-image"
                   decoding="async"
                 />
               </div>
