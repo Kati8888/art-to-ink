@@ -14,7 +14,8 @@
     "commerce:upload-assets": "node scripts/build-and-upload-commerce-assets.mjs",
     "cf:build": "node scripts/prepare-public-site.mjs && opennextjs-cloudflare build",
     "cf:preview": "pnpm run cf:build && opennextjs-cloudflare preview",
-    "cf:deploy": "pnpm run cf:build && opennextjs-cloudflare deploy"
+    "cf:deploy": "pnpm run cf:build && opennextjs-cloudflare deploy",
+    "commerce:prepare-assets": "node scripts/prepare-r2-originals.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
