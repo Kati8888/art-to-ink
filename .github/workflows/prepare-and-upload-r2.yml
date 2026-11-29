@@ -1,0 +1,47 @@
+name: Prepare artwork and upload to private R2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-and-upload-r2
+  cancel-in-progress: false
+
+jobs:
+  prepare-and-upload:
+    name: Validate originals, prepare variants, upload to R2
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out commerce-completion
+        uses: actions/checkout@v4
+        with:
+          ref: commerce-completion
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate sources and prepare R2 originals
+        run: pnpm commerce:prepare-assets
+
+      - name: Upload generated artwork to private Cloudflare R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_R2_BUCKET: art-to-ink-private-artwork
+        run: pnpm commerce:upload-assets ART-TO-INK-R2-UPLOAD
