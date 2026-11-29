@@ -15,54 +15,6 @@ const sharedSizes = {
 
 export const tattooDesigns: TattooDesign[] = [
   {
-    id: "sea-dragons", title: "Assimilation — Seahorses", slug: "assimilation-seahorses",
-    category: "Original Tattoo Artwork",
-    description: "The linked seahorse artwork from the public ART TO INK gallery.",
-    gridImage: preview("assimilation-seahorses-no-text.png"),
-    checkoutImage: preview("assimilation-seahorses-no-text.png"),
-    media: {
-      colour: preview("assimilation-seahorses-no-text.png"),
-      blackAndWhite: preview("seahorses-black-white-presentation.jpg"),
-      onSkin: asset("assimilation-seahorses-on-skin.webp"),
-    }, sizes: sharedSizes,
-  },
-  {
-    id: "mrs-beer", title: "MRS Beer", slug: "mrs-beer",
-    category: "Original Tattoo Artwork",
-    description: "A flowing copper-red portrait with a bright, expressive finish.",
-    gridImage: preview("mrs-beer.jpg"),
-    checkoutImage: preview("mrs-beer.jpg"),
-    media: {
-      colour: preview("mrs-beer.jpg"),
-      blackAndWhite: preview("mrs-beer-concept.png"),
-      onSkin: asset("mrs-beer-on-skin.webp"),
-    }, sizes: sharedSizes,
-  },
-  {
-    id: "goodbye-london", title: "Good Bye, London", slug: "good-bye-london",
-    category: "Original Tattoo Artwork",
-    description: "A red-coated figure set against the expressive London-inspired background.",
-    gridImage: preview("goodbye-london.jpg"),
-    checkoutImage: preview("goodbye-london.jpg"),
-    media: {
-      colour: preview("goodbye-london.jpg"),
-      blackAndWhite: preview("goodbye-london-concept.png"),
-      onSkin: asset("goodbye-london-on-skin.webp"),
-    }, sizes: sharedSizes,
-  },
-  {
-    id: "war-inside", title: "War Inside", slug: "war-inside",
-    category: "Original Tattoo Artwork",
-    description: "A dramatic portrait built around the helmet and inner-conflict motif.",
-    gridImage: preview("war-inside.jpg"),
-    checkoutImage: preview("war-inside.jpg"),
-    media: {
-      colour: preview("war-inside.jpg"),
-      blackAndWhite: preview("war-inside.jpg"),
-      onSkin: asset("war-inside-on-skin.webp"),
-    }, sizes: sharedSizes,
-  },
-  {
     id: "brain-heart", title: "Brain Heart", slug: "brain-heart",
     category: "Original Tattoo Artwork",
     description: "A vivid female portrait with blue eyes and energetic colour.",
@@ -110,4 +62,52 @@ export const tattooDesigns: TattooDesign[] = [
       onSkin: asset("war-mask-on-skin.webp"),
     }, sizes: sharedSizes,
   },
+  {
+    id: "sea-dragons", title: "Assimilation — Seahorses", slug: "assimilation-seahorses",
+    category: "Original Tattoo Artwork",
+    description: "The linked seahorse artwork from the public ART TO INK gallery.",
+    gridImage: preview("product-seahorses.webp"),
+    checkoutImage: preview("product-seahorses.webp"),
+    media: {
+      colour: preview("product-seahorses.webp"),
+      blackAndWhite: preview("seahorses-black-white-presentation.jpg"),
+      onSkin: asset("assimilation-seahorses-on-skin.webp"),
+    }, sizes: sharedSizes,
+  },
+  {
+    id: "mrs-beer", title: "MRS Beer", slug: "mrs-beer",
+    category: "Original Tattoo Artwork",
+    description: "A flowing copper-red portrait with a bright, expressive finish.",
+    gridImage: preview("mrs-beer.jpg"),
+    checkoutImage: preview("mrs-beer.jpg"),
+    media: {
+      colour: preview("mrs-beer.jpg"),
+      blackAndWhite: preview("mrs-beer-concept.png"),
+      onSkin: asset("mrs-beer-on-skin.webp"),
+    }, sizes: sharedSizes,
+  },
+  {
+    id: "goodbye-london", title: "Good Bye, London", slug: "good-bye-london",
+    category: "Original Tattoo Artwork",
+    description: "A red-coated figure set against the expressive London-inspired background.",
+    gridImage: preview("goodbye-london.jpg"),
+    checkoutImage: preview("goodbye-london.jpg"),
+    media: {
+      colour: preview("goodbye-london.jpg"),
+      blackAndWhite: preview("goodbye-london-concept.png"),
+      onSkin: asset("goodbye-london-on-skin.webp"),
+    }, sizes: sharedSizes,
+  },
+  {
+    id: "war-inside", title: "War Inside", slug: "war-inside",
+    category: "Original Tattoo Artwork",
+    description: "A dramatic portrait built around the helmet and inner-conflict motif.",
+    gridImage: preview("war-inside.jpg"),
+    checkoutImage: preview("war-inside.jpg"),
+    media: {
+      colour: preview("war-inside.jpg"),
+      blackAndWhite: preview("war-inside.jpg"),
+      onSkin: asset("war-inside-on-skin.webp"),
+    }, sizes: sharedSizes,
+  }
 ];
