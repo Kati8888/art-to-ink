@@ -18,16 +18,16 @@ export const tattooDesigns: TattooDesign[] = [
     id: "brain-heart", title: "Brain Heart", slug: "brain-heart",
     category: "Original Tattoo Artwork",
     description: "A vivid female portrait with blue eyes and energetic colour.",
-    gridImage: preview("Obrázek ChatGPT 29. 11. 2026 13_43_56.png"),
-    checkoutImage: preview("Obrázek ChatGPT 29. 11. 2026 13_43_56.png"),
+    gridImage: preview("brain-heart-original-artwork.png"),
+    checkoutImage: preview("brain-heart-original-artwork.png"),
     media: {
-      colour: preview("Obrázek ChatGPT 29. 11. 2026 13_43_56.png"),
+      colour: preview("brain-heart-original-artwork.png"),
       blackAndWhite: preview("brain-heart-concept.png"),
       onSkin: [
-        asset("Barevné tetování v útulné kavárně.webp"),
-        asset("Portrét s barevným tetováním při západu slunce.webp"),
-        asset("Rudovláska na pařížské terase při západu slunce.webp"),
-        asset("Portrét ženy s barevným tetováním.webp"),
+        asset("colour-tattoo-cafe-preview.webp"),
+        asset("sunset-colour-tattoo-portrait.webp"),
+        asset("redhead-paris-terrace-sunset.webp"),
+        asset("woman-with-colour-tattoo.webp"),
       ],
     }, sizes: sharedSizes,
   },
@@ -41,8 +41,8 @@ export const tattooDesigns: TattooDesign[] = [
       colour: preview("lion-heart-1.png"),
       blackAndWhite: preview("lion-heart-2.png"),
       onSkin: [
-        asset("Portrét s barevným tetováním lva.webp"),
-        asset("Portrét ženy s barevným tetováním lva.webp"),
+        asset("lion-tattoo-portrait-preview.webp"),
+        asset("woman-with-lion-tattoo.webp"),
       ],
     }, sizes: sharedSizes,
   },
@@ -55,7 +55,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("product-aura-of-pete.webp"),
       blackAndWhite: preview("product-aura-of-pete.webp"),
-      onSkin: asset("Portrét s výrazným barevným tetováním (1).webp"),
+      onSkin: asset("bold-colour-tattoo-portrait.webp"),
     }, sizes: sharedSizes,
   },
   {
@@ -91,7 +91,7 @@ export const tattooDesigns: TattooDesign[] = [
     media: {
       colour: preview("prepared-mrs-beer.webp"),
       blackAndWhite: preview("mrs-beer-concept.png"),
-      onSkin: asset("mrs beer.webp"),
+      onSkin: asset("mrs-beer-on-skin-original.webp"),
     }, sizes: sharedSizes,
   },
   {

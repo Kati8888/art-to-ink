@@ -6,6 +6,7 @@ import Link from "next/link";
 type Photo = { id: string; caption: string | null; imageUrl: string };
 
 export default function VyPage() {
+  const [locale, setLocale] = useState<"en"|"cs">("en");
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState("");
@@ -14,6 +15,8 @@ export default function VyPage() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => { setLocale(new URLSearchParams(window.location.search).get("lang") === "cs" ? "cs" : "en"); }, []);
+  const t = locale === "cs" ? {back:"Zpět na web",kicker:"SKUTEČNÍ LIDÉ · SKUTEČNÁ TETOVÁNÍ",hero:"Ty. Tvoje kůže. Tvůj příběh.",intro:"Máš tetování podle návrhu ART TO INK? Ukaž nám, jak vypadá. Každou fotografii před zveřejněním kontrolujeme.",upload:"Nahrát fotografii",gallery:"KOMUNITNÍ GALERIE",photos:"Vaše fotografie",photo:"fotografie",photosPlural:"fotografií",first:"Buď mezi prvními.",empty:"Galerie bude zobrazovat skutečné fotografie zákazníků po jejich odeslání a schválení. Žádné ilustrační ani smyšlené příklady.",turn:"TEĎ JSI NA ŘADĚ TY",done:"Máš hotové tetování?",uploadText:"Nahraj fotografii svého tetování. Sdílej detail motivu nebo fotografii, která ukazuje, jak vypadá na těle.",photoLabel:"Fotografie tetování",fileHint:"JPG, PNG nebo WebP · max. 10 MB",name:"Jméno nebo přezdívka (nepovinné)",credit:"Jak tě máme uvést?",caption:"Krátký popisek (nepovinný)",captionHint:"např. Lion Heart · předloktí",consent:"Souhlasím se zveřejněním fotografie na webu ART TO INK po kontrole. Potvrzuji, že mám právo fotografii sdílet.",sending:"Nahrávám…",submit:"Odeslat fotografii ke kontrole →",review:"Fotografie se nezobrazí ihned. Nejprve ji musí ručně schválit správce.",thanks:"Děkujeme! Fotografie byla odeslána ke kontrole. Zveřejníme ji až po schválení.",uploadError:"Fotografii se nepodařilo nahrát.",failed:"Nahrávání se nezdařilo. Zkuste to znovu.",community:"Příběh z komunity"} : {back:"Back to the website",kicker:"REAL PEOPLE · REAL TATTOOS",hero:"You. Your skin. Your story.",intro:"Got a tattoo based on an ART TO INK design? Show us how it looks on you. Every photo is reviewed before it appears in the gallery.",upload:"Upload Your Photo",gallery:"COMMUNITY GALLERY",photos:"Your Photos",photo:"photo",photosPlural:"photos",first:"Be among the first.",empty:"This gallery will feature real customer photos after they have been submitted and approved. No stock images or made-up examples.",turn:"YOUR TURN",done:"Got your tattoo done?",uploadText:"Upload a photo of your tattoo. Share a close-up of the design or a photo showing how it looks on your body.",photoLabel:"Your tattoo photo",fileHint:"JPG, PNG or WebP · max. 10 MB",name:"Name or nickname (optional)",credit:"How should we credit you?",caption:"Short caption (optional)",captionHint:"e.g. Lion Heart · forearm",consent:"I agree that ART TO INK may publish this photo on the website after review. I confirm that I have the right to share this photo.",sending:"Uploading…",submit:"Submit Photo for Review →",review:"Your photo will not appear publicly immediately after submission. It must be manually approved first.",thanks:"Thank you! Your photo has been submitted for review. It will be published only after approval.",uploadError:"The photo could not be uploaded.",failed:"Upload failed. Please try again.",community:"A story from the community"};
   useEffect(() => {
     fetch("/api/customer-photos").then(async (r) => r.ok ? r.json() : { photos: [] })
       .then((data) => setPhotos(data.photos ?? [])).catch(() => setPhotos([]));
@@ -30,46 +33,46 @@ export default function VyPage() {
     try {
       const response = await fetch("/api/customer-photos", { method: "POST", body });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "The photo could not be uploaded.");
-      setStatus("Thank you! Your photo has been submitted for review. It will be published only after approval.");
+      if (!response.ok) throw new Error(result.error || t.uploadError);
+      setStatus(t.thanks);
       setFile(null); setCaption(""); setName(""); setPermission(false);
       formElement.reset();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Upload failed. Please try again.");
+      setStatus(error instanceof Error ? error.message : t.failed);
     } finally { setBusy(false); }
   }
 
   return <main className="customer-page">
     <header className="customer-header">
       <Link href="/" className="customer-brand">ART <em>TO</em> INK<span>KATEŘINA POHNETALOVÁ</span></Link>
-      <Link className="customer-back" href="/">Back to the website ↗</Link>
+      <div style={{display:"flex",gap:12,alignItems:"center"}}><Link href="?lang=en">EN</Link> / <Link href="?lang=cs">CZ</Link><Link className="customer-back" href="/">{t.back} ↗</Link></div>
     </header>
     <section className="customer-hero">
-      <p className="customer-kicker">REAL PEOPLE · REAL TATTOOS</p>
-      <h1>You. Your skin. Your story.</h1>
-      <p>Got a tattoo based on an ART TO INK design? Show us how it looks on you. Every photo is reviewed before it appears in the gallery.</p>
-      <a className="customer-gold-button" href="#upload">Upload Your Photo ↓</a>
+      <p className="customer-kicker">{t.kicker}</p>
+      <h1>{t.hero}</h1>
+      <p>{t.intro}</p>
+      <a className="customer-gold-button" href="#upload">{t.upload} ↓</a>
     </section>
     <section className="customer-gallery">
-      <div className="customer-section-heading"><div><p className="customer-kicker">COMMUNITY GALLERY</p><h2>Your Photos</h2></div><span>{photos.length} {photos.length === 1 ? "photo" : "photos"}</span></div>
-      {photos.length ? <div className="customer-photo-grid">{photos.map((photo) => <figure key={photo.id}><img src={photo.imageUrl} alt={photo.caption || "ART TO INK tattoo on a customer"} /><figcaption>{photo.caption || "A story from the community"} </figcaption></figure>)}</div> : <div className="customer-empty"><span>✳</span><h3>Be among the first.</h3><p>This gallery will feature real customer photos after they have been submitted and approved. No stock images or made-up examples.</p></div>}
+      <div className="customer-section-heading"><div><p className="customer-kicker">{t.gallery}</p><h2>{t.photos}</h2></div><span>{photos.length} {photos.length === 1 ? t.photo : t.photosPlural}</span></div>
+      {photos.length ? <div className="customer-photo-grid">{photos.map((photo) => <figure key={photo.id}><img src={photo.imageUrl} alt={photo.caption || (locale === "cs" ? "Tetování ART TO INK na zákazníkovi" : "ART TO INK tattoo on a customer")} /><figcaption>{photo.caption || t.community} </figcaption></figure>)}</div> : <div className="customer-empty"><span>✳</span><h3>{t.first}</h3><p>{t.empty}</p></div>}
     </section>
     <section className="customer-upload" id="upload">
-      <div><p className="customer-kicker">YOUR TURN</p><h2>Got your tattoo done?</h2><p>Upload a photo of your tattoo. Share a close-up of the design or a photo showing how it looks on your body.</p></div>
+      <div><p className="customer-kicker">{t.turn}</p><h2>{t.done}</h2><p>{t.uploadText}</p></div>
       <form onSubmit={submit}>
-        <label className="customer-file-label">Your tattoo photo
+        <label className="customer-file-label">{t.photoLabel}
           <input type="file" accept="image/jpeg,image/png,image/webp" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          <small>{file ? file.name : "JPG, PNG or WebP · max. 10 MB"}</small>
+          <small>{file ? file.name : t.fileHint}</small>
         </label>
-        <label>Name or nickname (optional)<input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="How should we credit you?" /></label>
-        <label>Short caption (optional)<input value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={180} placeholder="e.g. Lion Heart · forearm" /></label>
-        <label className="customer-consent"><input type="checkbox" checked={permission} onChange={(e) => setPermission(e.target.checked)} required /><span>I agree that ART TO INK may publish this photo on the website after review. I confirm that I have the right to share this photo.</span></label>
-        <button className="customer-gold-button" type="submit" disabled={busy || !file || !permission}>{busy ? "Uploading…" : "Submit Photo for Review →"}</button>
-        <p className="customer-form-note">Your photo will not appear publicly immediately after submission. It must be manually approved first.</p>
+        <label>{t.name}<input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={t.credit} /></label>
+        <label>{t.caption}<input value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={180} placeholder={t.captionHint} /></label>
+        <label className="customer-consent"><input type="checkbox" checked={permission} onChange={(e) => setPermission(e.target.checked)} required /><span>{t.consent}</span></label>
+        <button className="customer-gold-button" type="submit" disabled={busy || !file || !permission}>{busy ? t.sending : t.submit}</button>
+        <p className="customer-form-note">{t.review}</p>
         {status && <p className="customer-status" role="status">{status}</p>}
       </form>
     </section>
-    <footer className="customer-footer">© ART TO INK · Kateřina Pohnetalová <Link href="/">Back to the main website ↑</Link></footer>
+    <footer className="customer-footer">© ART TO INK · Kateřina Pohnetalová <Link href="/">{t.back} ↑</Link></footer>
     <style jsx>{`
       .customer-page{min-height:100vh;background:#080807;color:#f4ecdf;font:15px/1.6 Arial,sans-serif}
       .customer-header{height:88px;border-bottom:1px solid #493a27;display:flex;align-items:center;justify-content:space-between;padding:0 max(24px,calc((100vw - 1200px)/2))}

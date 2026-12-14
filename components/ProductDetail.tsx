@@ -5,6 +5,7 @@ import type { TattooDesign, DesignSize } from "@/lib/products";
 import { DESIGN_SIZE_ORDER, formatEuro } from "@/lib/products";
 
 export default function ProductDetail({ product, onClose }: { product: TattooDesign; onClose: () => void }) {
+  const [locale, setLocale] = useState<"en" | "cs">("en");
   const [artworkFormat, setArtworkFormat] = useState<"colour" | "blackAndWhite">("colour");
   const [size, setSize] = useState<DesignSize>("detailed");
   const [intendedUseConfirmed, setIntendedUseConfirmed] = useState(false);
@@ -15,6 +16,8 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
   const [checkingDelivery, setCheckingDelivery] = useState(true);
   const [error, setError] = useState("");
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
+  useEffect(() => { setLocale(new URLSearchParams(window.location.search).get("lang") === "cs" ? "cs" : "en"); }, []);
+  const text = locale === "cs" ? {close:"Zavřít",onSkin:"Tetování na kůži",enlarge:"Zvětšit",previewMissing:"Náhled tetování na kůži zatím nebyl nahrán.",additional:"Další pohled",files:"Velikost a soubory",chooseSize:"Vyberte velikost návrhu",order:"Podrobnosti objednávky",version:"Verze souboru",colour:"Barevná",bw:"Černobílá",versionHint:"Vyberte verzi souboru, kterou chcete obdržet. Náhled výše zobrazuje motiv na kůži.",use:"Zamýšlené použití",own:"Moje vlastní tetování",client:"Tetování pro klienta",reference:"Osobní reference",placement:"Poznámka k umístění (nepovinné)",placementHint:"např. vnější strana předloktí",confirm:"Potvrzuji uvedené použití a souhlasím s příslušnými licenčními podmínkami.",checking:"Ověřuji dostupnost zabezpečeného souboru…",unavailable:"Tato velikost a formát zatím nejsou připraveny k bezpečnému doručení. Můžete je uložit do košíku, ale platba zůstane vypnutá, dokud nebude soubor nahrán.",add:"Přidat do košíku",adding:"Přidávám do košíku…",noAccount:"Zatím není potřeba účet ani osobní údaje. Kontaktní údaje zadáte při dokončení objednávky.",storage:"Položku se nepodařilo přidat do košíku. Povolte úložiště prohlížeče a zkuste to znovu."} : {close:"Close",onSkin:"On Skin",enlarge:"Enlarge",previewMissing:"On-skin preview is not uploaded yet.",additional:"Additional view",files:"Artwork size & files",chooseSize:"Choose artwork size",order:"Order details",version:"Artwork file version",colour:"Colour",bw:"Black & White",versionHint:"{text.versionHint}",use:"Intended use",own:"My own tattoo",client:"Tattooing a client",reference:"Personal reference",placement:"Optional placement note",placementHint:"e.g. outer forearm (optional)",confirm:"I confirm the intended use above and agree to the applicable design licence terms.",checking:"{text.checking}",unavailable:"{text.unavailable}",add:"Add to cart",adding:"Adding to cart…",noAccount:"{text.noAccount}",storage:"The item could not be added to your cart. Please enable browser storage and try again."};
   useEffect(() => {
     let cancelled = false;
     setCheckingDelivery(true);
@@ -49,9 +52,9 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
       if (existing) { existing.quantity = Math.min(20, existing.quantity + 1); existing.intendedUse = intendedUse; }
       else current.push({ productSlug: product.slug, variantKey: size, format: artworkFormat, quantity: 1, intendedUse });
       window.localStorage.setItem(key, JSON.stringify(current));
-      window.location.assign("/cart");
+      window.location.assign("/cart?lang=" + locale);
     } catch {
-      setError("The item could not be added to your cart. Please enable browser storage and try again.");
+      setError(text.storage);
       setBusy(false);
     }
   }
@@ -71,20 +74,20 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close design details"
+          aria-label={text.close}
           className="absolute right-3 top-3 z-10 border border-zinc-700 px-3 py-2 text-sm hover:bg-zinc-900"
         >
-          Close
+          {text.close}
         </button>
 
         <div className="mb-6 pr-16">
-          <p className="text-xs uppercase tracking-widest text-zinc-500">{product.category}</p>
+          <p className="text-xs uppercase tracking-widest text-zinc-500">{locale === "cs" ? "Originální tetovací návrh" : product.category}</p>
           <h2 id="product-modal-title" className="mt-2 text-3xl font-light tracking-wide">{product.title}</h2>
-          <p className="mt-3 max-w-3xl leading-relaxed text-zinc-400">{product.description}</p>
+          <p className="mt-3 max-w-3xl leading-relaxed text-zinc-400">{locale === "cs" ? ({ "brain-heart":"Výrazný ženský portrét s modrýma očima a energickými barvami.", "lion-heart":"Vrstvený portrét lva a ženy v teplých, výrazných tónech.", "aura-of-pete":"Původní zlatavý motiv ženy a lva připravený pro tatéry.", "war-mask":"Portrét helmy v komiksovém stylu.", "assimilation-seahorses":"Propojený motiv mořských koníků z veřejné galerie ART TO INK.", "mrs-beer":"Plynulý měděno-červený portrét s výrazným barevným zpracováním.", "good-bye-london":"Postava v červeném kabátu na výrazném pozadí inspirovaném Londýnem.", "war-inside":"Dramatický portrét s motivem helmy a vnitřního konfliktu." } as Record<string,string>)[product.slug] ?? product.description : product.description}</p>
         </div>
 
         <div className="mx-auto w-full max-w-3xl">
-          <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">On Skin</p>
+          <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">{text.onSkin}</p>
           {Array.isArray(product.media.onSkin) ? (
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {product.media.onSkin.map((src, index) => (
@@ -93,7 +96,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
                   className="group relative aspect-square overflow-hidden border border-zinc-800 bg-black focus:outline-none focus:ring-2 focus:ring-amber-400">
                   <img src={src} alt={`${product.title} — On Skin ${index + 1}`}
                     className="block h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
-                  <span className="absolute bottom-2 right-2 bg-black/75 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100">＋ Enlarge</span>
+                  <span className="absolute bottom-2 right-2 bg-black/75 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100">＋ {text.enlarge}</span>
                 </button>
               ))}
             </div>
@@ -106,7 +109,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
             </button>
           ) : (
             <p className="border border-zinc-800 p-6 text-center text-sm text-zinc-400">
-              On-skin preview is not uploaded yet. The original artwork is not displayed here.
+              {text.previewMissing}
             </p>
           )}
         </div>
@@ -115,13 +118,13 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
           <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/95 p-3 sm:p-8" role="dialog" aria-modal="true" aria-label="Expanded image preview"
             onMouseDown={(event) => { if (event.target === event.currentTarget) setExpandedImage(null); }}>
             <button type="button" onClick={() => setExpandedImage(null)} aria-label="Close enlarged image"
-              className="absolute right-4 top-4 z-10 border border-white/40 bg-black/70 px-4 py-3 text-sm text-white hover:bg-zinc-800">✕ Close</button>
+              className="absolute right-4 top-4 z-10 border border-white/40 bg-black/70 px-4 py-3 text-sm text-white hover:bg-zinc-800">✕ {text.close}</button>
             <img src={expandedImage} alt={`${product.title} — enlarged On Skin preview`} className="max-h-[92dvh] max-w-[96vw] object-contain" />
           </div>
         )}
         {product.media.detailPreview && (
           <div className="mx-auto mt-6 w-full max-w-3xl">
-            <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">Additional view</p>
+            <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">{text.additional}</p>
             <div className="w-full overflow-hidden border border-zinc-800 bg-black">
               <img
                 src={product.media.detailPreview}
@@ -136,9 +139,9 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
 
         <div className="mt-8 grid grid-cols-1 gap-8 border-t border-zinc-800 pt-6 lg:grid-cols-2">
           <div>
-            <h3 className="mb-4 text-xs uppercase tracking-widest text-zinc-400">Artwork size & files</h3>
+            <h3 className="mb-4 text-xs uppercase tracking-widest text-zinc-400">{text.files}</h3>
             <fieldset className="space-y-3">
-              <legend className="sr-only">Choose artwork size</legend>
+              <legend className="sr-only">{text.chooseSize}</legend>
               {DESIGN_SIZE_ORDER.map((key) => (
                 <label
                   key={key}
@@ -155,8 +158,8 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
                       className="mt-1 accent-white"
                     />
                     <span>
-                      <span className="block text-sm font-medium">{product.sizes[key].label}</span>
-                      <span className="mt-1 block text-xs text-zinc-500">{product.sizes[key].details}</span>
+                      <span className="block text-sm font-medium">{locale === "cs" ? ({mini:"Mini — 1 200 px",small:"Malý — 2 000 px",detailed:"Detailní — 3 200 px",premium:"Prémiový — 4 000 px",collection:"Kompletní kolekce velikostí"} as Record<string,string>)[key] : product.sizes[key].label}</span>
+                      <span className="mt-1 block text-xs text-zinc-500">{locale === "cs" ? ({mini:"Digitální PNG, delší strana 1 200 px (přibližně 10,2 cm při 300 DPI).",small:"Digitální PNG, delší strana 2 000 px (přibližně 16,9 cm při 300 DPI).",detailed:"Digitální PNG, delší strana 3 200 px (přibližně 27,1 cm při 300 DPI).",premium:"Digitální PNG, delší strana 4 000 px (přibližně 33,9 cm při 300 DPI).",collection:"Balíček všech čtyř rozměrů PNG: 1 200, 2 000, 3 200 a 4 000 px."} as Record<string,string>)[key] : product.sizes[key].details}</span>
                     </span>
                   </span>
                   <span className="shrink-0 text-sm font-semibold">{formatEuro(product.sizes[key].price)}</span>
@@ -167,37 +170,37 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
 
           <div>
             <div className="mb-5 border border-zinc-800 bg-zinc-950 p-4">
-              <h3 className="mb-3 text-xs uppercase tracking-widest text-zinc-400">Order details</h3>
+              <h3 className="mb-3 text-xs uppercase tracking-widest text-zinc-400">{text.order}</h3>
               <fieldset className="mb-5">
-                <legend className="mb-2 block text-sm text-zinc-300">Artwork file version</legend>
+                <legend className="mb-2 block text-sm text-zinc-300">{text.version}</legend>
                 <div className="grid grid-cols-2 gap-2">
                   <label className={`cursor-pointer border p-3 text-sm ${artworkFormat === "colour" ? "border-white bg-zinc-900" : "border-zinc-700"}`}>
                     <input type="radio" name={`format-${product.id}`} checked={artworkFormat === "colour"} onChange={() => setArtworkFormat("colour")} className="mr-2 accent-white" />
-                    Colour
+                    {text.colour}
                   </label>
                   <label className={`cursor-pointer border p-3 text-sm ${artworkFormat === "blackAndWhite" ? "border-white bg-zinc-900" : "border-zinc-700"}`}>
                     <input type="radio" name={`format-${product.id}`} checked={artworkFormat === "blackAndWhite"} onChange={() => setArtworkFormat("blackAndWhite")} className="mr-2 accent-white" />
-                    Black &amp; White
+                    {text.bw}
                   </label>
                 </div>
-                <p className="mt-2 text-xs text-zinc-500">Choose the file version you want to receive. The preview above shows the design on skin.</p>
+                <p className="mt-2 text-xs text-zinc-500">{text.versionHint}</p>
               </fieldset>
-              <label className="mb-4 block text-sm text-zinc-300">Intended use
+              <label className="mb-4 block text-sm text-zinc-300">{text.use}
                 <select value={intendedUse} onChange={(event) => setIntendedUse(event.target.value)} className="mt-2 w-full border border-zinc-800 bg-zinc-900 p-3 text-white">
-                  <option value="personal-tattoo">My own tattoo</option><option value="professional-client-tattoo">Tattooing a client</option><option value="personal-reference">Personal reference</option>
+                  <option value="personal-tattoo">{text.own}</option><option value="professional-client-tattoo">{text.client}</option><option value="personal-reference">{text.reference}</option>
                 </select>
               </label>
-              <label className="mb-4 block text-sm text-zinc-300">Optional placement note
-                <textarea value={placementNote} onChange={(event) => setPlacementNote(event.target.value)} maxLength={500} rows={2} placeholder="e.g. outer forearm (optional)" className="mt-2 w-full border border-zinc-800 bg-zinc-900 p-3 text-white placeholder:text-zinc-600" />
+              <label className="mb-4 block text-sm text-zinc-300">{text.placement}
+                <textarea value={placementNote} onChange={(event) => setPlacementNote(event.target.value)} maxLength={500} rows={2} placeholder={text.placementHint} className="mt-2 w-full border border-zinc-800 bg-zinc-900 p-3 text-white placeholder:text-zinc-600" />
               </label>
-              <label className="flex items-start gap-3 text-sm text-zinc-300"><input type="checkbox" checked={intendedUseConfirmed} onChange={(event) => setIntendedUseConfirmed(event.target.checked)} className="mt-1 accent-white" /><span>I confirm the intended use above and agree to the applicable design licence terms.</span></label>
+              <label className="flex items-start gap-3 text-sm text-zinc-300"><input type="checkbox" checked={intendedUseConfirmed} onChange={(event) => setIntendedUseConfirmed(event.target.checked)} className="mt-1 accent-white" /><span>{text.confirm}</span></label>
             </div>
             {error && <p role="alert" className="mb-3 text-sm text-red-300">{error}</p>}
-            {checkingDelivery ? <p role="status" className="mb-3 border border-zinc-700 p-3 text-sm text-zinc-400">Checking secure file availability…</p> : !deliveryReady ? <p role="status" className="mb-3 border border-zinc-700 p-3 text-sm text-zinc-400">This exact size and file format is not yet ready for secure delivery. You can save it in your cart, but payment will stay unavailable until the file is uploaded.</p> : null}
+            {checkingDelivery ? <p role="status" className="mb-3 border border-zinc-700 p-3 text-sm text-zinc-400">{text.checking}</p> : !deliveryReady ? <p role="status" className="mb-3 border border-zinc-700 p-3 text-sm text-zinc-400">{text.unavailable}</p> : null}
             <button type="button" disabled={busy || !intendedUseConfirmed} onClick={addToCart} className="w-full bg-white py-4 text-sm font-medium uppercase tracking-widest text-black hover:bg-zinc-200 disabled:opacity-60">
-              {busy ? "Adding to cart…" : "Add to cart — " + formatEuro(product.sizes[size].price)}
+              {busy ? text.adding : text.add + " — " + formatEuro(product.sizes[size].price)}
             </button>
-            <p className="mt-3 text-xs text-zinc-500">No account or personal details needed yet. You will enter your contact details when your full order is ready.</p>
+            <p className="mt-3 text-xs text-zinc-500">{text.noAccount}</p>
           </div>
         </div>
       </section>

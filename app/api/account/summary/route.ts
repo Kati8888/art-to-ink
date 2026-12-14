@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { getCommerceBindings } from "@/lib/cloudflare-commerce";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +25,19 @@ export async function GET(request: Request) {
     ]);
     if (orders.error) throw orders.error;
     if (licenses.error) throw licenses.error;
-    return NextResponse.json({ email: data.user.email, orders: orders.data ?? [], licences: licenses.data ?? [] });
+    let purchasedLicences: Array<Record<string, unknown>> = [];
+    try {
+      const { db } = await getCommerceBindings();
+      const result = await db.prepare(`SELECT e.id, e.license_code, p.title, p.allowance, p.audience, p.price_minor, e.activated_at, e.expires_at, e.status
+        FROM license_entitlements e JOIN license_packages p ON p.code = e.license_code
+        WHERE lower(e.customer_email) = lower(?) ORDER BY e.activated_at DESC LIMIT 100`)
+        .bind(data.user.email ?? "").all<Record<string, unknown>>();
+      purchasedLicences = result.results ?? [];
+    } catch (d1Error) {
+      // Older accounts may predate the D1 licence migration; keep legacy account data available.
+      console.error("D1 licence entitlements are not available yet:", d1Error);
+    }
+    return NextResponse.json({ email: data.user.email, orders: orders.data ?? [], licences: licenses.data ?? [], purchasedLicences });
   } catch (error) {
     console.error("Account summary failed:", error);
     return NextResponse.json({ error: "Your account information is temporarily unavailable." }, { status: 503 });
