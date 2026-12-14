@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Order = { id: string; status: string; items_json: string; created_at: string };
-type Item = { productSlug: string; variantKey: string; format: "colour" | "blackAndWhite"; quantity: number };
+type Item = { kind?: "artwork"; productSlug: string; variantKey: string; format: "colour" | "blackAndWhite"; quantity: number } | { kind: "license"; licenseId: string; quantity: 1 };
 type Variant = { product_slug: string; product_title: string; variant_key: string; artwork_format: string; r2_object_key: string };
 
 export async function GET(request: Request) {
@@ -35,10 +35,12 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "The seven-day download period has expired. Please contact ART TO INK support." }, { status: 410 });
     }
 
-    const items = JSON.parse(order.items_json) as Item[];
-    if (!Array.isArray(items) || items.length < 1 || items.length > 20) {
+    const savedItems = JSON.parse(order.items_json) as Item[];
+    if (!Array.isArray(savedItems) || savedItems.length < 1 || savedItems.length > 20) {
       throw new Error("The saved order has invalid line items.");
     }
+    const items = savedItems.filter((item): item is Extract<Item, { kind?: "artwork" }> => !("kind" in item) || item.kind !== "license");
+    if (items.length === 0) return NextResponse.json({ status: "fulfilled", downloads: [], licencePurchase: true }, { headers: { "Cache-Control": "private, no-store, max-age=0" } });
 
     const downloads: Array<{ title: string; fileName: string; url: string }> = [];
     for (const item of items) {
