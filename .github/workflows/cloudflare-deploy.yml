@@ -3,7 +3,7 @@ name: Deploy ART TO INK to Cloudflare
 on:
   push:
     branches:
-      - commerce-completion
+      - main
   workflow_dispatch:
 
 permissions:
