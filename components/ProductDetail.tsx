@@ -5,6 +5,7 @@ import type { TattooDesign, DesignSize } from "@/lib/products";
 import { DESIGN_SIZE_ORDER, formatEuro } from "@/lib/products";
 
 export default function ProductDetail({ product, onClose }: { product: TattooDesign; onClose: () => void }) {
+  const [locale, setLocale] = useState<"en" | "cs">("en");
   const [artworkFormat, setArtworkFormat] = useState<"colour" | "blackAndWhite">("colour");
   const [size, setSize] = useState<DesignSize>("detailed");
   const [intendedUseConfirmed, setIntendedUseConfirmed] = useState(false);
@@ -15,6 +16,8 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
   const [checkingDelivery, setCheckingDelivery] = useState(true);
   const [error, setError] = useState("");
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
+  useEffect(() => { setLocale(new URLSearchParams(window.location.search).get("lang") === "cs" ? "cs" : "en"); }, []);
+  const text = locale === "cs" ? {close:"Zavřít detail návrhu",onSkin:"Tetování na kůži",enlarge:"Zvětšit",previewMissing:"Náhled tetování na kůži zatím nebyl nahrán.",additional:"Další pohled",files:"Velikost a soubory",chooseSize:"Vyberte velikost návrhu",order:"Podrobnosti objednávky",version:"Verze souboru",colour:"Barevná",bw:"Černobílá",versionHint:"Vyberte verzi souboru, kterou chcete obdržet. Náhled výše zobrazuje motiv na kůži.",use:"Zamýšlené použití",own:"Moje vlastní tetování",client:"Tetování pro klienta",reference:"Osobní reference",placement:"Poznámka k umístění (nepovinné)",placementHint:"např. vnější strana předloktí",confirm:"Potvrzuji uvedené použití a souhlasím s příslušnými licenčními podmínkami.",checking:"Ověřuji dostupnost zabezpečeného souboru…",unavailable:"Tato velikost a formát zatím nejsou připraveny k bezpečnému doručení. Můžete je uložit do košíku, ale platba zůstane vypnutá, dokud nebude soubor nahrán.",add:"Přidat do košíku",adding:"Přidávám do košíku…",noAccount:"Zatím není potřeba účet ani osobní údaje. Kontaktní údaje zadáte při dokončení objednávky.",storage:"Položku se nepodařilo přidat do košíku. Povolte úložiště prohlížeče a zkuste to znovu."} : {close:"Close",onSkin:"On Skin",enlarge:"Enlarge",previewMissing:"On-skin preview is not uploaded yet.",additional:"{text.additional}",files:"{text.files}",chooseSize:"{text.chooseSize}",order:"{text.order}",version:"{text.version}",colour:"Colour",bw:"Black & White",versionHint:"{text.versionHint}",use:"{text.use}",own:"{text.own}",client:"{text.client}",reference:"{text.reference}",placement:"{text.placement}",placementHint:"{text.placementHint}",confirm:"{text.confirm}",checking:"{text.checking}",unavailable:"{text.unavailable}",add:"Add to cart",adding:"Adding to cart…",noAccount:"{text.noAccount}",storage:"{text.storage}"};
   useEffect(() => {
     let cancelled = false;
     setCheckingDelivery(true);
@@ -71,7 +74,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close design details"
+          aria-label={text.close}
           className="absolute right-3 top-3 z-10 border border-zinc-700 px-3 py-2 text-sm hover:bg-zinc-900"
         >
           Close
@@ -84,7 +87,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
         </div>
 
         <div className="mx-auto w-full max-w-3xl">
-          <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">On Skin</p>
+          <p className="mb-2 text-xs uppercase tracking-widest text-zinc-400">{text.onSkin}</p>
           {Array.isArray(product.media.onSkin) ? (
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {product.media.onSkin.map((src, index) => (
@@ -93,7 +96,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
                   className="group relative aspect-square overflow-hidden border border-zinc-800 bg-black focus:outline-none focus:ring-2 focus:ring-amber-400">
                   <img src={src} alt={`${product.title} — On Skin ${index + 1}`}
                     className="block h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
-                  <span className="absolute bottom-2 right-2 bg-black/75 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100">＋ Enlarge</span>
+                  <span className="absolute bottom-2 right-2 bg-black/75 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100">＋ {text.enlarge}</span>
                 </button>
               ))}
             </div>
@@ -106,7 +109,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
             </button>
           ) : (
             <p className="border border-zinc-800 p-6 text-center text-sm text-zinc-400">
-              On-skin preview is not uploaded yet. The original artwork is not displayed here.
+              {text.previewMissing}
             </p>
           )}
         </div>
@@ -195,7 +198,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
             {error && <p role="alert" className="mb-3 text-sm text-red-300">{error}</p>}
             {checkingDelivery ? <p role="status" className="mb-3 border border-zinc-700 p-3 text-sm text-zinc-400">Checking secure file availability…</p> : !deliveryReady ? <p role="status" className="mb-3 border border-zinc-700 p-3 text-sm text-zinc-400">This exact size and file format is not yet ready for secure delivery. You can save it in your cart, but payment will stay unavailable until the file is uploaded.</p> : null}
             <button type="button" disabled={busy || !intendedUseConfirmed} onClick={addToCart} className="w-full bg-white py-4 text-sm font-medium uppercase tracking-widest text-black hover:bg-zinc-200 disabled:opacity-60">
-              {busy ? "Adding to cart…" : "Add to cart — " + formatEuro(product.sizes[size].price)}
+              {busy ? text.adding : text.add + " — " + formatEuro(product.sizes[size].price)}
             </button>
             <p className="mt-3 text-xs text-zinc-500">No account or personal details needed yet. You will enter your contact details when your full order is ready.</p>
           </div>
