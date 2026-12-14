@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabaseBrowser } from "@/lib/supabase-browser";
 
-type Summary = { email?: string; orders?: Array<Record<string, unknown>>; licences?: Array<Record<string, unknown>> };
+type Summary = { email?: string; orders?: Array<Record<string, unknown>>; licences?: Array<Record<string, unknown>>; purchasedLicences?: Array<Record<string, unknown>> };
 
 export default function AccountPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -119,11 +119,14 @@ export default function AccountPage() {
   return <main style={{ minHeight: "100vh", background: "#090908", color: "#f7f3eb", padding: "48px 20px" }}>
     <div style={{ maxWidth: 760, margin: "0 auto" }}>
       <Link href="/" style={{ color: "#d5a957", letterSpacing: 3, fontSize: 12 }}>ART TO INK</Link>
-      <h1 style={{ fontFamily: "Georgia,serif", fontWeight: 400, fontSize: 42, margin: "24px 0 8px" }}>Your account</h1>
-      <p style={{ color: "#aaa39a" }}>Sign in to see your orders, downloads and annual studio licences.</p>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 12, marginTop: 12 }}><Link href="?lang=en">EN</Link><span>/</span><Link href="?lang=cs">CZ</Link></div>
+      <h1 style={{ fontFamily: "Georgia,serif", fontWeight: 400, fontSize: 42, margin: "24px 0 8px" }}>Your account / Můj účet</h1>
+      <p style={{ color: "#aaa39a" }}>Sign in to see your orders, downloads and annual studio licences. / Přihlaste se a zobrazte své objednávky, soubory a roční licence.</p>
       {summary ? <section style={{ marginTop: 32 }}>
         <p>Signed in as <strong>{summary.email}</strong></p>
         <button onClick={signOut} style={{ border: "1px solid #75613b", padding: "10px 16px", margin: "16px 0" }}>Sign out</button>
+        <h2 style={{ fontSize: 24, marginTop: 28 }}>Active purchased licences / Aktivní zakoupené licence</h2>
+        {(summary.purchasedLicences ?? []).filter(l => l.status === "active" && Date.parse(String(l.expires_at)) > Date.now()).length ? <div style={{ display: "grid", gap: 12, marginTop: 12 }}>{(summary.purchasedLicences ?? []).filter(l => l.status === "active" && Date.parse(String(l.expires_at)) > Date.now()).map((licence, i) => <article key={String(licence.id ?? i)} style={{ border: "1px solid #d5a957", padding: 18, background: "#15110b" }}><div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><strong>{String(licence.title ?? "Studio licence")}</strong><span style={{ color: "#d5a957", fontSize: 12, textTransform: "uppercase" }}>Active / Aktivní</span></div><p style={{ color: "#aaa39a", fontSize: 13, marginTop: 8 }}>{String(licence.allowance ?? "")} · {String(licence.audience ?? "")}</p><p style={{ marginTop: 8 }}>Valid from / Platná od: {String(licence.activated_at ?? "")}</p><p>Valid until / Platná do: {String(licence.expires_at ?? "")}</p><p style={{ color: "#aaa39a", fontSize: 12 }}>Licence ID: {String(licence.id ?? "")}</p></article>)}</div> : <p style={{ color: "#aaa39a" }}>No active purchased licences yet. / Zatím nemáte žádnou aktivní zakoupenou licenci.</p>}
         <h2 style={{ fontSize: 24, marginTop: 28 }}>Orders</h2>
         {(summary.orders ?? []).length ? <div style={{ display: "grid", gap: 12, marginTop: 12 }}>{summary.orders!.map((order, i) => <article key={String(order.id ?? i)} style={{ border: "1px solid #39342b", padding: 16 }}>
           <strong>{String(order.product_slug ?? order.purchase_type ?? "Order")}</strong>
