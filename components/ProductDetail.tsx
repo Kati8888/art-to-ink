@@ -183,7 +183,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
                     {text.bw}
                   </label>
                 </div>
-                <p className="mt-2 text-xs text-zinc-500">Choose the file version you want to receive. The preview above shows the design on skin.</p>
+                <p className="mt-2 text-xs text-zinc-500">{text.versionHint}</p>
               </fieldset>
               <label className="mb-4 block text-sm text-zinc-300">{text.use}
                 <select value={intendedUse} onChange={(event) => setIntendedUse(event.target.value)} className="mt-2 w-full border border-zinc-800 bg-zinc-900 p-3 text-white">
@@ -196,11 +196,11 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
               <label className="flex items-start gap-3 text-sm text-zinc-300"><input type="checkbox" checked={intendedUseConfirmed} onChange={(event) => setIntendedUseConfirmed(event.target.checked)} className="mt-1 accent-white" /><span>{text.confirm}</span></label>
             </div>
             {error && <p role="alert" className="mb-3 text-sm text-red-300">{error}</p>}
-            {checkingDelivery ? <p role="status" className="mb-3 border border-zinc-700 p-3 text-sm text-zinc-400">Checking secure file availability…</p> : !deliveryReady ? <p role="status" className="mb-3 border border-zinc-700 p-3 text-sm text-zinc-400">This exact size and file format is not yet ready for secure delivery. You can save it in your cart, but payment will stay unavailable until the file is uploaded.</p> : null}
+            {checkingDelivery ? <p role="status" className="mb-3 border border-zinc-700 p-3 text-sm text-zinc-400">{text.checking}</p> : !deliveryReady ? <p role="status" className="mb-3 border border-zinc-700 p-3 text-sm text-zinc-400">{text.unavailable}</p> : null}
             <button type="button" disabled={busy || !intendedUseConfirmed} onClick={addToCart} className="w-full bg-white py-4 text-sm font-medium uppercase tracking-widest text-black hover:bg-zinc-200 disabled:opacity-60">
               {busy ? text.adding : text.add + " — " + formatEuro(product.sizes[size].price)}
             </button>
-            <p className="mt-3 text-xs text-zinc-500">No account or personal details needed yet. You will enter your contact details when your full order is ready.</p>
+            <p className="mt-3 text-xs text-zinc-500">{text.noAccount}</p>
           </div>
         </div>
       </section>
