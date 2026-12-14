@@ -17,7 +17,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
   const [error, setError] = useState("");
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
   useEffect(() => { setLocale(new URLSearchParams(window.location.search).get("lang") === "cs" ? "cs" : "en"); }, []);
-  const text = locale === "cs" ? {close:"Zavřít detail návrhu",onSkin:"Tetování na kůži",enlarge:"Zvětšit",previewMissing:"Náhled tetování na kůži zatím nebyl nahrán.",additional:"Další pohled",files:"Velikost a soubory",chooseSize:"Vyberte velikost návrhu",order:"Podrobnosti objednávky",version:"Verze souboru",colour:"Barevná",bw:"Černobílá",versionHint:"Vyberte verzi souboru, kterou chcete obdržet. Náhled výše zobrazuje motiv na kůži.",use:"Zamýšlené použití",own:"Moje vlastní tetování",client:"Tetování pro klienta",reference:"Osobní reference",placement:"Poznámka k umístění (nepovinné)",placementHint:"např. vnější strana předloktí",confirm:"Potvrzuji uvedené použití a souhlasím s příslušnými licenčními podmínkami.",checking:"Ověřuji dostupnost zabezpečeného souboru…",unavailable:"Tato velikost a formát zatím nejsou připraveny k bezpečnému doručení. Můžete je uložit do košíku, ale platba zůstane vypnutá, dokud nebude soubor nahrán.",add:"Přidat do košíku",adding:"Přidávám do košíku…",noAccount:"Zatím není potřeba účet ani osobní údaje. Kontaktní údaje zadáte při dokončení objednávky.",storage:"Položku se nepodařilo přidat do košíku. Povolte úložiště prohlížeče a zkuste to znovu."} : {close:"Close",onSkin:"On Skin",enlarge:"Enlarge",previewMissing:"On-skin preview is not uploaded yet.",additional:"{text.additional}",files:"{text.files}",chooseSize:"{text.chooseSize}",order:"{text.order}",version:"{text.version}",colour:"Colour",bw:"Black & White",versionHint:"{text.versionHint}",use:"{text.use}",own:"{text.own}",client:"{text.client}",reference:"{text.reference}",placement:"{text.placement}",placementHint:"{text.placementHint}",confirm:"{text.confirm}",checking:"{text.checking}",unavailable:"{text.unavailable}",add:"Add to cart",adding:"Adding to cart…",noAccount:"{text.noAccount}",storage:"{text.storage}"};
+  const text = locale === "cs" ? {close:"Zavřít",onSkin:"Tetování na kůži",enlarge:"Zvětšit",previewMissing:"Náhled tetování na kůži zatím nebyl nahrán.",additional:"Další pohled",files:"Velikost a soubory",chooseSize:"Vyberte velikost návrhu",order:"Podrobnosti objednávky",version:"Verze souboru",colour:"Barevná",bw:"Černobílá",versionHint:"Vyberte verzi souboru, kterou chcete obdržet. Náhled výše zobrazuje motiv na kůži.",use:"Zamýšlené použití",own:"Moje vlastní tetování",client:"Tetování pro klienta",reference:"Osobní reference",placement:"Poznámka k umístění (nepovinné)",placementHint:"např. vnější strana předloktí",confirm:"Potvrzuji uvedené použití a souhlasím s příslušnými licenčními podmínkami.",checking:"Ověřuji dostupnost zabezpečeného souboru…",unavailable:"Tato velikost a formát zatím nejsou připraveny k bezpečnému doručení. Můžete je uložit do košíku, ale platba zůstane vypnutá, dokud nebude soubor nahrán.",add:"Přidat do košíku",adding:"Přidávám do košíku…",noAccount:"Zatím není potřeba účet ani osobní údaje. Kontaktní údaje zadáte při dokončení objednávky.",storage:"Položku se nepodařilo přidat do košíku. Povolte úložiště prohlížeče a zkuste to znovu."} : {close:"Close",onSkin:"On Skin",enlarge:"Enlarge",previewMissing:"On-skin preview is not uploaded yet.",additional:"Additional view",files:"{text.files}",chooseSize:"{text.chooseSize}",order:"{text.order}",version:"{text.version}",colour:"Colour",bw:"Black & White",versionHint:"{text.versionHint}",use:"{text.use}",own:"{text.own}",client:"{text.client}",reference:"{text.reference}",placement:"{text.placement}",placementHint:"{text.placementHint}",confirm:"{text.confirm}",checking:"{text.checking}",unavailable:"{text.unavailable}",add:"Add to cart",adding:"Adding to cart…",noAccount:"{text.noAccount}",storage:"The item could not be added to your cart. Please enable browser storage and try again."}
   useEffect(() => {
     let cancelled = false;
     setCheckingDelivery(true);
@@ -54,7 +54,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
       window.localStorage.setItem(key, JSON.stringify(current));
       window.location.assign("/cart");
     } catch {
-      setError("The item could not be added to your cart. Please enable browser storage and try again.");
+      setError(text.storage);
       setBusy(false);
     }
   }
@@ -77,13 +77,13 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
           aria-label={text.close}
           className="absolute right-3 top-3 z-10 border border-zinc-700 px-3 py-2 text-sm hover:bg-zinc-900"
         >
-          Close
+          {text.close}
         </button>
 
         <div className="mb-6 pr-16">
-          <p className="text-xs uppercase tracking-widest text-zinc-500">{product.category}</p>
+          <p className="text-xs uppercase tracking-widest text-zinc-500">{locale === "cs" ? "Originální tetovací návrh" : product.category}</p>
           <h2 id="product-modal-title" className="mt-2 text-3xl font-light tracking-wide">{product.title}</h2>
-          <p className="mt-3 max-w-3xl leading-relaxed text-zinc-400">{product.description}</p>
+          <p className="mt-3 max-w-3xl leading-relaxed text-zinc-400">{locale === "cs" ? ({ "brain-heart":"Výrazný ženský portrét s modrýma očima a energickými barvami.", "lion-heart":"Vrstvený portrét lva a ženy v teplých, výrazných tónech.", "aura-of-pete":"Původní zlatavý motiv ženy a lva připravený pro tatéry.", "war-mask":"Portrét helmy v komiksovém stylu.", "assimilation-seahorses":"Propojený motiv mořských koníků z veřejné galerie ART TO INK.", "mrs-beer":"Plynulý měděno-červený portrét s výrazným barevným zpracováním.", "good-bye-london":"Postava v červeném kabátu na výrazném pozadí inspirovaném Londýnem.", "war-inside":"Dramatický portrét s motivem helmy a vnitřního konfliktu." } as Record<string,string>)[product.slug] ?? product.description : product.description}</p>
         </div>
 
         <div className="mx-auto w-full max-w-3xl">
@@ -118,7 +118,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
           <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/95 p-3 sm:p-8" role="dialog" aria-modal="true" aria-label="Expanded image preview"
             onMouseDown={(event) => { if (event.target === event.currentTarget) setExpandedImage(null); }}>
             <button type="button" onClick={() => setExpandedImage(null)} aria-label="Close enlarged image"
-              className="absolute right-4 top-4 z-10 border border-white/40 bg-black/70 px-4 py-3 text-sm text-white hover:bg-zinc-800">✕ Close</button>
+              className="absolute right-4 top-4 z-10 border border-white/40 bg-black/70 px-4 py-3 text-sm text-white hover:bg-zinc-800">✕ {text.close}</button>
             <img src={expandedImage} alt={`${product.title} — enlarged On Skin preview`} className="max-h-[92dvh] max-w-[96vw] object-contain" />
           </div>
         )}
