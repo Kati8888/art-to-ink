@@ -73,6 +73,8 @@ export async function POST(request: Request) {
           .bind(paymentIntentId).run();
         await db.prepare("UPDATE download_links SET revoked_at = CURRENT_TIMESTAMP WHERE order_id IN (SELECT id FROM orders WHERE stripe_payment_intent_id = ?)")
           .bind(paymentIntentId).run();
+        await db.prepare("UPDATE license_entitlements SET status = 'revoked' WHERE order_id IN (SELECT id FROM orders WHERE stripe_payment_intent_id = ?)")
+          .bind(paymentIntentId).run();
       }
       await db.prepare("UPDATE stripe_events SET processed_at = CURRENT_TIMESTAMP WHERE event_id = ?").bind(event.id).run();
       return NextResponse.json({ received: true });
