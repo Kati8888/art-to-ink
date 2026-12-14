@@ -17,12 +17,7 @@ type OrderRow = {
   items_json: string;
 };
 
-type CartItem = {
-  productSlug: string;
-  variantKey: string;
-  format: "colour" | "blackAndWhite";
-  quantity: number;
-};
+type CartItem = { kind?: "artwork"; productSlug: string; variantKey: string; format: "colour" | "blackAndWhite"; quantity: number } | { kind: "license"; licenseId: "artist" | "studio" | "full-catalogue"; quantity: 1 };
 
 type VariantRow = {
   product_slug: string;
@@ -109,8 +104,23 @@ export async function POST(request: Request) {
 
     const email = session.customer_details?.email ?? session.customer_email ?? order.customer_email;
     if (!email) throw new Error("The paid Stripe session has no customer email.");
-    const items = JSON.parse(order.items_json) as CartItem[];
-    if (!Array.isArray(items) || items.length < 1) throw new Error("The saved order has no line items.");
+    const savedItems = JSON.parse(order.items_json) as CartItem[];
+    if (!Array.isArray(savedItems) || savedItems.length < 1) throw new Error("The saved order has no line items.");
+    if (session.metadata?.digital_content_consent !== "true") throw new Error("The Stripe session lacks the required immediate digital delivery consent.");
+    const licenseItems = savedItems.filter((item): item is Extract<CartItem, { kind: "license" }> => "kind" in item && item.kind === "license");
+    const items = savedItems.filter((item): item is Extract<CartItem, { kind?: "artwork" }> => !("kind" in item) || item.kind !== "license");
+    for (const license of licenseItems) {
+      const packageRow = await db.prepare("SELECT code, validity_months, active FROM license_packages WHERE code = ?").bind(license.licenseId).first<{ code: string; validity_months: number; active: number }>();
+      if (!packageRow || packageRow.active !== 1 || packageRow.validity_months !== 12) throw new Error("Purchased licence package is no longer active or valid.");
+      await db.prepare(`INSERT OR IGNORE INTO license_entitlements (id, order_id, customer_email, license_code, expires_at) VALUES (?, ?, ?, ?, datetime('now', '+12 months'))`)
+        .bind(crypto.randomUUID(), order.id, email, license.licenseId).run();
+    }
+    if (items.length === 0) {
+      await db.prepare("UPDATE orders SET status = 'fulfilled', fulfilled_at = CURRENT_TIMESTAMP, stripe_payment_intent_id = ?, stripe_customer_id = ?, amount_total = ?, currency = ? WHERE id = ?")
+        .bind(typeof session.payment_intent === "string" ? session.payment_intent : null, typeof session.customer === "string" ? session.customer : null, session.amount_total ?? 0, session.currency ?? "eur", order.id).run();
+      await db.prepare("UPDATE stripe_events SET processed_at = CURRENT_TIMESTAMP WHERE event_id = ?").bind(event.id).run();
+      return NextResponse.json({ received: true, fulfilled: true, licensesActivated: licenseItems.length });
+    }
     const metadataSkus = (session.metadata?.skus ?? "").split(",").filter(Boolean);
     const expectedSkus = items.map(item => getArtworkSku(item.productSlug, item.variantKey as never, item.format));
     if (metadataSkus.length !== expectedSkus.length || expectedSkus.some((sku, index) => !sku || sku !== metadataSkus[index])) {
