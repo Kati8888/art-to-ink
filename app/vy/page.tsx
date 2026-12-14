@@ -54,7 +54,7 @@ export default function VyPage() {
       <a className="customer-gold-button" href="#upload">{t.upload} ↓</a>
     </section>
     <section className="customer-gallery">
-      <div className="customer-section-heading"><div><p className="customer-kicker">{t.gallery}</p><h2>{t.photos}</h2></div><span>{photos.length} {photos.length === 1 ? locale === "cs" ? t.photo : t.photosPlural}</span></div>
+      <div className="customer-section-heading"><div><p className="customer-kicker">{t.gallery}</p><h2>{t.photos}</h2></div><span>{photos.length} {photos.length === 1 ? t.photo : t.photosPlural}</span></div>
       {photos.length ? <div className="customer-photo-grid">{photos.map((photo) => <figure key={photo.id}><img src={photo.imageUrl} alt={photo.caption || (locale === "cs" ? "Tetování ART TO INK na zákazníkovi" : "ART TO INK tattoo on a customer")} /><figcaption>{photo.caption || t.community} </figcaption></figure>)}</div> : <div className="customer-empty"><span>✳</span><h3>{t.first}</h3><p>{t.empty}</p></div>}
     </section>
     <section className="customer-upload" id="upload">
