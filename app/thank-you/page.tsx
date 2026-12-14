@@ -17,7 +17,7 @@ export default async function ThankYouPage({ searchParams }: { searchParams: Sea
           {cs ? "Děkujeme za objednávku." : "Thank you for your order."}
         </h1>
         {validSessionId ? (
-          <GuestOrderDownloads sessionId={validSessionId} />
+          <GuestOrderDownloads sessionId={validSessionId} locale={cs ? "cs" : "en"} />
         ) : (
           <div className="notice">
             <strong>{cs ? "Tuto platební relaci se nepodařilo ověřit." : "We could not verify this checkout session."}</strong>
