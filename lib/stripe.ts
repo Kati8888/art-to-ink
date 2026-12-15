@@ -1,10 +1,12 @@
 import Stripe from "stripe";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 
 let stripeClient: Stripe | undefined;
 
-export function getStripe(): Stripe {
-  const secretKey = process.env.STRIPE_SECRET_KEY;
-  if (!secretKey) throw new Error("Missing STRIPE_SECRET_KEY server environment variable.");
-  if (!stripeClient) stripeClient = new Stripe(secretKey);
+export async function getStripe(): Promise<Stripe> {
+  if (!stripeClient) {
+    const secretKey = await getRuntimeEnv("STRIPE_SECRET_KEY");
+    stripeClient = new Stripe(secretKey);
+  }
   return stripeClient;
 }

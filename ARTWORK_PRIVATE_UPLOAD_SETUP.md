@@ -1,61 +1,42 @@
-# ART TO INK — private artwork upload checklist
+# ART TO INK — private artwork delivery
 
-This is the handoff for putting the artwork files from `ART_TO_INK_customer_artwork_pack_compact.zip` into the private Supabase Storage bucket used by the live checkout.
+## Current implementation target
 
-## Important
-- Do not put paid originals in `public/` or use public GitHub image URLs as download links.
-- Keep the bucket private.
-- The archive includes original colour source images and grayscale-derived versions. The grayscale versions are not manually redrawn tattoo stencils.
-- Uploading files alone does not configure Stripe, Resend, the webhook, or database schema.
+Paid artwork files are delivered from the private Cloudflare R2 bucket `art-to-ink-private-artwork` through the Worker binding `ARTWORK_BUCKET`. The bucket must have public access and the r2.dev domain disabled. Customers receive 24-hour, order-bound application download links; the application streams the object after validating the token, order state, expiry and refund status.
 
-## Files to upload
-Extract the ZIP. The upload script expects these paths inside the extracted folder:
+## R2 activation prerequisite
 
-- `brain-heart/brain-heart-colour-source.png`
-- `brain-heart/brain-heart-black-white-derived.png`
-- `mrs-beer/mrs-beer-colour-source.png`
-- `mrs-beer/mrs-beer-black-white-derived.png`
-- `sea-horses/sea-horses-colour-source.png`
-- `sea-horses/sea-horses-black-white-derived.png`
-- `lion-heart/lion-heart-colour-source.png`
-- `lion-heart/lion-heart-black-white-derived.png`
-- `grandparents/grandparents-colour-source.png`
-- `grandparents/grandparents-black-white-derived.png`
-- `faces-within/faces-within-colour-source.png`
-- `faces-within/faces-within-black-white-derived.png`
-- `goodbye-london/goodbye-london-colour-source.png`
-- `goodbye-london/goodbye-london-black-white-derived.png`
-- `war-inside/war-inside-colour-source.png`
-- `war-inside/war-inside-black-white-derived.png`
+The connected Cloudflare account currently reports that R2 must first be enabled in the Cloudflare Dashboard. Enable R2, create the private bucket `art-to-ink-private-artwork`, then deploy the Worker configuration containing the `ARTWORK_BUCKET` binding. Do not deploy the R2-only storage adapter before the bucket is provisioned.
 
-## Run the upload
-Run this from the repository root after extracting the ZIP locally. Use a private terminal and never paste the service-role key into chat, GitHub, or browser code.
+## Exact object names
+
+The canonical SKU map is `src/config/artworkMapping.ts`. It maps all 80 SKUs to flat object keys of the form:
+
+- `{designId}_{color|bw}_{mini|small|detailed|premium}.png`
+- `{designId}_{color|bw}_collection.zip`
+
+See `R2_ARTWORK_OBJECT_CHECKLIST.md` for the complete exact upload list. The D1 catalogue migration `migrations/0003_canonical_r2_artwork_catalogue.sql` publishes the same object keys and EUR prices.
+
+## Upload process
+
+The upload script `scripts/build-and-upload-commerce-assets.mjs` expects 16 private source PNGs arranged as:
+
+```
+<source-pack>/<designId>/<color|bw>/original.png
+```
+
+Run from a trusted local terminal after enabling R2 and authenticating Wrangler:
 
 ```bash
-SUPABASE_URL="https://YOUR_PROJECT_REF.supabase.co" \
-SUPABASE_SERVICE_ROLE_KEY="YOUR_SERVICE_ROLE_KEY" \
-SUPABASE_DOWNLOAD_BUCKET="YOUR_PRIVATE_BUCKET_NAME" \
-node scripts/upload-artwork-to-supabase.mjs "/path/to/extracted/ART_TO_INK_customer_artwork_pack_compact"
+pnpm commerce:upload-assets "/path/to/artwork-pack"
 ```
 
-On Windows PowerShell, set the variables in the current terminal first:
+It generates four PNG exports (1,200 / 2,000 / 3,200 / 4,000 px longest edge) and one ZIP collection for each design/variant pair, then uploads 80 private objects to R2. It does not publish any object URL. Verify the bucket object list against the checklist before enabling checkout.
 
-```powershell
-$env:SUPABASE_URL="https://YOUR_PROJECT_REF.supabase.co"
-$env:SUPABASE_SERVICE_ROLE_KEY="YOUR_SERVICE_ROLE_KEY"
-$env:SUPABASE_DOWNLOAD_BUCKET="YOUR_PRIVATE_BUCKET_NAME"
-node scripts/upload-artwork-to-supabase.mjs "C:\\path\\to\\extracted\\ART_TO_INK_customer_artwork_pack_compact"
-```
+## Security
 
-The script stops before uploading if any expected image is missing, and reports each successful upload. It uses `upsert: true`, so rerunning it replaces files at the same object paths.
-
-## After upload
-1. Verify the bucket is private and all 16 objects are present.
-2. Add/verify the Vercel production environment variables: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DOWNLOAD_BUCKET`, `NEXT_PUBLIC_SITE_URL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `BREVO_API_KEY`, and `RESEND_FROM_EMAIL`.
-3. Verify the `orders` table and required columns exist.
-4. Add the matching object paths to `lib/secure-assets.ts` only after files exist. The checkout endpoint checks private storage before creating a Stripe session, so a missing object must never result in a payment.
-5. Test with Stripe test mode and a Resend test recipient before enabling live payments.
-6. Test both formats for each artwork, the seven-day download expiry, invalid tokens, duplicate webhook events, and owner notification. Do not claim the workflow is live until these pass.
-
-## Current limitation
-This script has been added to the repository, but the files have **not** been uploaded to Supabase by this commit. The connected Vercel project currently exposes no environment variables through the available project listing, so credentials and live integration still need to be configured/verified.
+- Never commit original deliverable PNGs or ZIPs to GitHub.
+- Never put paid originals in `public/`.
+- Never enable public bucket access, `r2.dev`, or a public custom domain.
+- Do not put Cloudflare, Stripe, or Resend secrets in source control.
+- Checkout refuses payment unless the exact SKU object exists in the private R2 binding.

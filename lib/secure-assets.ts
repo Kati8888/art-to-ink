@@ -1,41 +1,34 @@
 import type { DesignSize } from "@/lib/products";
+import type { ArtworkVariant } from "@/src/config/artworkMapping";
+import { getArtworkAsset } from "@/src/config/artworkMapping";
 
 export type ArtworkFormat = "colour" | "blackAndWhite";
 
-/**
- * Private, size-specific Supabase Storage objects. These files must exist in
- * the private bucket before checkout can be enabled. "collection" is a ZIP
- * containing all four sizes in the selected colour format.
- */
-const secureDownloadObjects: Record<string, Partial<Record<DesignSize, Record<ArtworkFormat, string>>>> = {
-  "sea-dragons": {
-    mini: {
-      colour: "sea-dragons/assimilation-colour-1200.png",
-      blackAndWhite: "sea-dragons/assimilation-black-white-1200.png",
-    },
-    small: {
-      colour: "sea-dragons/assimilation-colour-2000.png",
-      blackAndWhite: "sea-dragons/assimilation-black-white-2000.png",
-    },
-    detailed: {
-      colour: "sea-dragons/assimilation-colour-3200.png",
-      blackAndWhite: "sea-dragons/assimilation-black-white-3200.png",
-    },
-    premium: {
-      colour: "sea-dragons/assimilation-colour-4000.png",
-      blackAndWhite: "sea-dragons/assimilation-black-white-4000.png",
-    },
-    collection: {
-      colour: "sea-dragons/assimilation-colour-complete-collection.zip",
-      blackAndWhite: "sea-dragons/assimilation-black-white-complete-collection.zip",
-    },
-  },
+const canonicalDesignId: Record<string, string> = {
+  "brain-heart": "brain-heart",
+  "lion-heart": "lion-heart",
+  "faces-within": "aura-of-pete",
+  "aura-of-pete": "aura-of-pete",
+  "war-mask": "war-mask",
+  "sea-dragons": "assimilation-seahorses",
+  "assimilation-seahorses": "assimilation-seahorses",
+  "mrs-beer": "mrs-beer",
+  "goodbye-london": "goodbye-london",
+  "good-bye-london": "goodbye-london",
+  "war-inside": "war-inside",
 };
 
-export function getSecureDownloadObject(
-  productId: string,
-  size: DesignSize,
-  format: ArtworkFormat,
-): string | null {
-  return secureDownloadObjects[productId]?.[size]?.[format] ?? null;
+export function getCanonicalArtworkDesignId(productId: string): string | null { return canonicalDesignId[productId] ?? null; }
+
+export function getArtworkSku(productId: string, size: DesignSize, format: ArtworkFormat): string | null {
+  const designId = canonicalDesignId[productId];
+  if (!designId) return null;
+  const variant: ArtworkVariant = format === "colour" ? "color" : "bw";
+  const sku = `${designId}__${variant}__${size}`;
+  return getArtworkAsset(sku) ? sku : null;
+}
+
+export function getSecureDownloadObject(productId: string, size: DesignSize, format: ArtworkFormat): string | null {
+  const sku = getArtworkSku(productId, size, format);
+  return sku ? getArtworkAsset(sku)?.objectKey ?? null : null;
 }

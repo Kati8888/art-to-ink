@@ -1,38 +1,29 @@
-# ART TO INK commerce implementation status
+# ART TO INK — commerce implementation status
 
-## Completed in this pass
+Working / deployment branch: `commerce-completion`. The production workflows run only for pushes to this branch.
 
-- Added a responsive, persisted customer cart at `/cart` with live header count, duplicate normalization, quantity controls, removal, empty/loading/error states, totals, and server-backed checkout submission.
-- Added artwork and licence add-to-cart actions without enabling unavailable artwork.
-- Updated `/api/checkout` to accept one or more cart items in a single Stripe Checkout Session.
-- Added server-side validation against the live `commerce_products`, `commerce_variants`, `commerce_assets`, and `license_packages` records.
-- Checkout totals come only from Supabase prices; client-provided prices are ignored.
-- Design line items require an active `commerce_assets` row and a matching private Storage object before payment can start.
-- Licence checkout uses one-time Stripe payment mode and live package prices/credit limits.
-- Added Stripe line-item metadata for order-item snapshots.
-- Updated the Stripe webhook to retrieve expanded line items, create/upsert the order and `order_items`, record Stripe event idempotency, and send a Brevo confirmation email.
-- Brevo sender selection requires the configured `BREVO_FROM_EMAIL`; the recipient is always the checkout email, and delivery rows are recorded idempotently with failure details.
-- Artwork downloads remain disabled because live `commerce_assets` is empty and the private bucket contains no originals.
+## Verified Cloudflare resources
+- Worker configuration binds D1 database `DB` to `ART_TO_INK_DB`.
+- Worker configuration binds private KV namespace `ARTWORK_FILES` to namespace ID `de03271ad6ff4435959f9e7d2581984a`.
+- Cloudflare API inspection confirmed 80 private KV objects: 8 artwork collections × 2 formats × 4 PNG sizes plus 16 ZIP collections. These are private KV objects, not public R2 objects.
+- Private object keys are referenced by D1 product variants and streamed only through `/api/download/[token]`.
+- The public source files `01-seahorses-colour-transparent-original.png` and `02-seahorses-black-white-transparent-original.png` were removed from `public/assets`; matching private Assimilation variants are present in the private KV namespace.
+- No R2 bucket is configured or required by this branch's current implementation. R2 API access reported that R2 must first be enabled in the Cloudflare Dashboard. Do not add an R2 binding unless the storage adapter and upload process are migrated together.
 
-## Catalogue mapping status
+## Implemented in this branch
+- D1-backed guest cart checkout with server-side catalogue price lookup and private-object existence checks.
+- Stripe Checkout Session creation with server-calculated prices.
+- Stripe webhook signature verification and idempotent event records.
+- Paid order updates, private download token issuance, refund revocation, and download expiry checks.
+- Brevo transactional email delivery from the Stripe webhook.
+- Thank-you page polls the verified order endpoint and displays private download links when fulfillment completes.
+- Private downloads stream from KV through a token-protected API route; no public object URL is exposed.
+- CI workflow runs TypeScript, ESLint, and production build on pushes to `commerce-completion`.
+- Cloudflare deployment workflow deploys the Worker on pushes to `commerce-completion`.
 
-The canonical website catalogue currently contains eight designs: Brain Heart, MRS Beer, Assimilation, Lion Heart, Grandparents — Babicka & Dedo, Faces Within, Goodbye London, and War Inside. Each exposes the existing five website size offers (`mini`, `small`, `detailed`, `premium`, and `collection`) and both `colour` and `blackAndWhite` selections in the UI; checkout resolves the selected design, size, format, active Supabase product, active variant, and active private asset server-side. Order snapshots and confirmation emails preserve the selected variant and artwork format per line item.
-
-The live Supabase product/variant/asset rows and private storage were not fabricated or changed in this pass. Any design missing an active product, one of the five active variants, a matching active colour asset, a matching active black-and-white asset, or a verified private object remains unavailable and is rejected by availability/checkout checks rather than being sold.
-
-## Targeted verification
-
-- `git diff --check`: passed before this implementation pass.
-- `pnpm typecheck`: passed.
-- `pnpm lint`: passed with five image warnings; no errors.
-- `pnpm build`: passed. Next build reported the same five image warnings plus existing CSS optimizer warnings for escaped `@media` text in the generated storefront stylesheet.
-- Browser verification: `/cart` rendered at the requested desktop dark viewport, and a persisted cart item survived reload and rendered in the checkout state.
-- Live payment/webhook and Brevo delivery: not executed; doing so would create external payment/email side effects.
-
-## Exact remaining blockers
-
-1. Account registration, email verification, login, order history, licence balances, and customer-scoped downloads still require the project’s public Supabase Auth client configuration and authenticated UI/API session flow. The current repository has only the service-role server client and no existing auth routes.
-2. Licence activation records require an authenticated customer UUID. Guest Stripe checkout currently records the order and line-item licence snapshot, but does not invent a customer or activate credits without an authenticated account linkage.
-3. Admin order/customer/licence/refund views are not yet wired. Refund synchronization needs a deliberate admin authorization path and Stripe refund event handling.
-4. `commerce_assets` and the private `art-to-ink-originals` bucket are empty. No artwork downloads or design payments are enabled until verified private originals are uploaded and mapped.
-5. Brevo can be invoked from the webhook using `BREVO_API_KEY`, but a live email test was not sent to avoid creating an external side effect without an explicit test recipient.
+## Remaining production verification
+- Confirm the latest GitHub Actions CI and Cloudflare deployment runs succeed after the latest commit.
+- Confirm Cloudflare Worker production secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `BREVO_API_KEY`, and `BREVO_FROM_EMAIL` are set. `NEXT_PUBLIC_SITE_URL` is configured in `wrangler.jsonc`.
+- Confirm the Stripe endpoint is subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, and `charge.refunded`; copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
+- Run a real end-to-end test using Stripe test mode before enabling live payments. Confirm paid D1 order, email delivery, thank-you download button, successful PNG download, expiry and refund revocation.
+- The current private storage is Cloudflare KV. KV is already populated and bound. R2 is not enabled in the Cloudflare account, so no R2 bucket name or R2 credentials are required for this implementation.

@@ -11,6 +11,18 @@ alter table if exists public.orders add column if not exists stripe_payment_inte
 alter table if exists public.orders add column if not exists refunded_at timestamptz;
 alter table if exists public.orders add column if not exists refund_amount bigint;
 create index if not exists orders_customer_id_idx on public.orders(customer_id);
+
+-- Preserve the existing lifecycle values and add the explicit refunded state.
+do $order_status$
+begin
+  if exists (select 1 from pg_constraint where conrelid='public.orders'::regclass and conname='orders_fulfillment_status_check') then
+    alter table public.orders drop constraint orders_fulfillment_status_check;
+  end if;
+  alter table public.orders add constraint orders_fulfillment_status_check
+    check (fulfillment_status in ('processing','fulfilled','license_active','failed','refunded'));
+end;
+$order_status$;
+
 create unique index if not exists orders_stripe_payment_intent_uidx
   on public.orders(stripe_payment_intent_id)
   where stripe_payment_intent_id is not null;
@@ -106,6 +118,9 @@ create table if not exists public.order_items (
   created_at timestamptz not null default now()
 );
 
+create unique index if not exists order_items_order_item_uidx
+  on public.order_items (order_id, product_id, variant_id, license_package_id, artwork_format_snapshot) nulls not distinct;
+
 create table if not exists public.stripe_events (
   id text primary key,
   event_type text not null,
@@ -122,7 +137,7 @@ create table if not exists public.license_packages (
   price_cents bigint not null check (price_cents >= 0),
   currency text not null default 'eur',
   credit_limit integer,
-  catalogue_scope text not null default 'selected' check (catalogue_scope in ('selected', 'catalogue')),
+  catalogue_scope text not null default 'selected',
   validity_months integer not null default 12 check (validity_months > 0),
   active boolean not null default true,
   stripe_price_id text unique,
@@ -130,38 +145,23 @@ create table if not exists public.license_packages (
   updated_at timestamptz not null default now()
 );
 
-alter table public.license_packages
-  drop constraint if exists license_packages_catalogue_credit_ck;
-alter table public.license_packages
-  add constraint license_packages_catalogue_credit_ck
-  check ((catalogue_scope = 'catalogue' and credit_limit is null)
-      or (catalogue_scope = 'selected' and credit_limit is not null and credit_limit > 0));
-
-do $$
+do $constraints$
 begin
-  if not exists (
-    select 1 from pg_constraint
-    where conname = 'cart_items_license_package_fk'
-      and conrelid = 'public.cart_items'::regclass
-  ) then
-    alter table public.cart_items
-      add constraint cart_items_license_package_fk
+  if not exists (select 1 from pg_constraint where conname='cart_items_license_package_fk' and conrelid='public.cart_items'::regclass) then
+    alter table public.cart_items add constraint cart_items_license_package_fk
       foreign key (license_package_id) references public.license_packages(id) on delete restrict;
   end if;
-  if not exists (
-    select 1 from pg_constraint
-    where conname = 'order_items_license_package_fk'
-      and conrelid = 'public.order_items'::regclass
-  ) then
-    alter table public.order_items
-      add constraint order_items_license_package_fk
+  if not exists (select 1 from pg_constraint where conname='order_items_license_package_fk' and conrelid='public.order_items'::regclass) then
+    alter table public.order_items add constraint order_items_license_package_fk
       foreign key (license_package_id) references public.license_packages(id) on delete set null;
   end if;
-end $$;
+end;
+$constraints$;
 
 create table if not exists public.customer_licenses (
   id uuid primary key default gen_random_uuid(),
-  customer_id uuid not null references auth.users(id) on delete restrict,
+  customer_id uuid references auth.users(id) on delete set null,
+  customer_email text not null,
   order_id uuid not null references public.orders(id) on delete restrict,
   license_package_id uuid not null references public.license_packages(id) on delete restrict,
   starts_at timestamptz not null,
@@ -174,7 +174,7 @@ create table if not exists public.customer_licenses (
   check (purchased_credits is null or used_credits <= purchased_credits)
 );
 create index if not exists customer_licenses_customer_idx on public.customer_licenses(customer_id, status, expires_at);
-create unique index if not exists customer_licenses_order_uidx on public.customer_licenses(order_id);
+create unique index if not exists customer_licenses_order_package_uidx on public.customer_licenses(order_id, license_package_id);
 
 create table if not exists public.license_usage (
   id uuid primary key default gen_random_uuid(),
@@ -237,9 +237,8 @@ begin
   if not exists (select 1 from pg_policies where schemaname='public' and tablename='profiles' and policyname='profiles_select_own') then
     create policy profiles_select_own on public.profiles for select using (auth.uid() = id);
   end if;
-  if not exists (select 1 from pg_policies where schemaname='public' and tablename='profiles' and policyname='profiles_update_own') then
-    create policy profiles_update_own on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
-  end if;
+  -- No row-level UPDATE policy is created for profiles: column grants below allow
+  -- customers to edit only display_name and phone, never is_admin.
   if not exists (select 1 from pg_policies where schemaname='public' and tablename='commerce_products' and policyname='products_public_read') then
     create policy products_public_read on public.commerce_products for select using (active = true);
   end if;
@@ -290,10 +289,15 @@ begin
 end;
 $$;
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-after insert on auth.users
-for each row execute function public.handle_new_user();
+do $trigger$
+begin
+  if not exists (select 1 from pg_trigger where tgrelid = 'auth.users'::regclass and tgname = 'art_to_ink_on_auth_user_created' and not tgisinternal) then
+    create trigger art_to_ink_on_auth_user_created
+    after insert on auth.users
+    for each row execute function public.handle_new_user();
+  end if;
+end;
+$trigger$;
 
 -- Atomic licence activation. Application code must call this only after verifying the
 -- authenticated user and the requested asset; this function enforces ownership,
@@ -325,16 +329,41 @@ begin
   where id = p_license_id and customer_id = v_user_id
   for update;
   if not found or v_license.status <> 'active' or v_license.expires_at <= now() then raise exception 'license_not_active' using errcode = 'P0001'; end if;
-  if v_license.purchased_credits is not null and v_license.used_credits >= v_license.purchased_credits then raise exception 'license_credits_exhausted' using errcode = 'P0001'; end if;
-
+  -- Idempotency replay is scoped to the authenticated owner and exact licence.
   if exists (select 1 from public.license_usage where idempotency_key = p_idempotency_key) then
-    select lu.id, de.id, case when v_license.purchased_credits is null then null else v_license.purchased_credits - v_license.used_credits end
+    select lu.id, de.id,
+      case when v_license.purchased_credits is null then null else v_license.purchased_credits - v_license.used_credits end
     into usage_id, entitlement_id, remaining_credits
     from public.license_usage lu
     left join public.download_entitlements de on de.license_usage_id = lu.id
-    where lu.idempotency_key = p_idempotency_key;
+    where lu.idempotency_key = p_idempotency_key
+      and lu.customer_id = v_user_id
+      and lu.license_id = p_license_id
+      and lu.asset_id = p_asset_id
+      and lu.design_id = p_design_id;
+    if not found then raise exception 'idempotency_key_conflict' using errcode = '23505'; end if;
     return next;
     return;
+  end if;
+
+  if v_license.purchased_credits is null then raise exception 'license_credit_limit_not_configured' using errcode = 'P0001'; end if;
+  if v_license.purchased_credits is not null and v_license.used_credits >= v_license.purchased_credits then raise exception 'license_credits_exhausted' using errcode = 'P0001'; end if;
+
+  -- Never trust asset/design identifiers supplied by the browser.
+  if not exists (
+    select 1
+    from public.commerce_assets a
+    join public.commerce_products p on p.id = a.product_id
+    where a.id = p_asset_id
+      and a.active = true
+      and p.active = true
+      and p.slug = p_design_id
+      and (a.variant_id is null or exists (
+        select 1 from public.commerce_variants v
+        where v.id = a.variant_id and v.product_id = p.id and v.active = true
+      ))
+  ) then
+    raise exception 'asset_not_available_for_design' using errcode = 'P0001';
   end if;
 
   insert into public.license_usage (license_id, customer_id, asset_id, design_id, idempotency_key)
@@ -346,7 +375,7 @@ begin
   where id = p_license_id;
 
   insert into public.download_entitlements (customer_id, license_usage_id, asset_id, expires_at)
-  values (v_user_id, v_usage_id, p_asset_id, least(p_entitlement_expires_at, v_license.expires_at))
+  values (v_user_id, v_usage_id, p_asset_id, least(coalesce(p_entitlement_expires_at, v_license.expires_at), v_license.expires_at))
   returning id into v_entitlement_id;
 
   v_remaining := case when v_license.purchased_credits is null then null else v_license.purchased_credits - v_license.used_credits - 1 end;
@@ -356,8 +385,49 @@ begin
   return next;
 end;
 $$;
-revoke all on function public.activate_license(uuid, uuid, text, text, timestamptz) from public;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.activate_license(uuid, uuid, text, text, timestamptz) from public, anon;
 grant execute on function public.activate_license(uuid, uuid, text, text, timestamptz) to authenticated;
+
+-- Explicit client grants. RLS remains the row-level boundary; sensitive writes stay server-only.
+revoke all on public.profiles from anon, authenticated;
+grant select on public.profiles to authenticated;
+grant update (display_name, phone) on public.profiles to authenticated;
+
+grant select on public.commerce_products, public.commerce_variants, public.license_packages to anon, authenticated;
+revoke all on public.commerce_assets from anon, authenticated;
+grant select, insert, update, delete on public.carts, public.cart_items to authenticated;
+grant select on public.orders, public.order_items, public.customer_licenses, public.license_usage, public.download_entitlements to authenticated;
+revoke all on public.stripe_events, public.email_deliveries from anon, authenticated;
+revoke all on public.download_links from anon, authenticated;
+
+-- Catalogue records mirror the current public catalogue. Secure asset rows are
+-- intentionally NOT seeded until matching original files have been uploaded to
+-- the private Storage bucket and verified.
+insert into public.commerce_products (slug, title, description)
+values
+  ('brain-heart', 'Brain Heart', 'Original tattoo artwork by Kateřina Pohnetalová.'),
+  ('mrs-beer', 'MRS Beer', 'Original tattoo artwork by Kateřina Pohnetalová.'),
+  ('sea-dragons', 'Assimilation', 'Original tattoo artwork by Kateřina Pohnetalová.'),
+  ('lion-heart', 'Lion Heart', 'Original tattoo artwork by Kateřina Pohnetalová.'),
+  ('babicka-dedo', 'Grandparents — Babicka & Dedo', 'Original tattoo artwork by Kateřina Pohnetalová.'),
+  ('faces-within', 'Faces Within', 'Original tattoo artwork by Kateřina Pohnetalová.'),
+  ('goodbye-london', 'Goodbye London', 'Original tattoo artwork by Kateřina Pohnetalová.'),
+  ('war-inside', 'War Inside', 'Original tattoo artwork by Kateřina Pohnetalová.')
+on conflict (slug) do nothing;
+
+insert into public.commerce_variants (product_id, variant_key, label, price_cents, currency)
+select p.id, v.variant_key, v.label, v.price_cents, 'eur'
+from public.commerce_products p
+cross join (values
+  ('mini', 'Mini — 1,200 px', 900),
+  ('small', 'Small — 2,000 px', 1900),
+  ('detailed', 'Detailed — 3,200 px', 3900),
+  ('premium', 'Premium — 4,000 px', 7900),
+  ('collection', 'Complete Size Collection', 14900)
+) as v(variant_key, label, price_cents)
+where p.slug in ('brain-heart','mrs-beer','sea-dragons','lion-heart','babicka-dedo','faces-within','goodbye-london','war-inside')
+on conflict (product_id, variant_key) do nothing;
 
 -- Defaults are intentionally inserts-only. Existing package rows are never changed.
 insert into public.license_packages (code, title, description, price_cents, credit_limit, catalogue_scope)
