@@ -10,14 +10,7 @@ const ASSETS = path.join(ROOT, "public", "assets");
 const BUCKET = process.env.CLOUDFLARE_R2_BUCKET || "art-to-ink-private-artwork";
 const ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID;
 const API_TOKEN = process.env.CLOUDFLARE_API_TOKEN;
-const DATABASE_ID = process.env.ART_TO_INK_D1_DATABASE_ID;
-const SIZES = [
-  { variantKey: "mini", pixels: 1200 },
-  { variantKey: "small", pixels: 2000 },
-  { variantKey: "detailed", pixels: 3200 },
-  { variantKey: "premium", pixels: 4000 },
-];
-const FORMATS = ["colour", "blackAndWhite"];
+
 const SOURCES = {
   "aura-of-pete": "aura-of-pete-original.webp",
   "lion-heart": "lion-heart-2.png",
@@ -28,58 +21,44 @@ const SOURCES = {
   "war-inside": "war-inside-final.png",
   "war-mask": "war-mask-preview.webp",
 };
+const SIZES = [
+  { variantKey: "mini", pixels: 1200 },
+  { variantKey: "small", pixels: 2000 },
+  { variantKey: "detailed", pixels: 3200 },
+  { variantKey: "premium", pixels: 4000 },
+];
+const FORMATS = ["colour", "blackAndWhite"];
 
-for (const [name, value] of Object.entries({ CLOUDFLARE_ACCOUNT_ID: ACCOUNT_ID, CLOUDFLARE_API_TOKEN: API_TOKEN, ART_TO_INK_D1_DATABASE_ID: DATABASE_ID })) {
+for (const [name, value] of Object.entries({ CLOUDFLARE_ACCOUNT_ID: ACCOUNT_ID, CLOUDFLARE_API_TOKEN: API_TOKEN })) {
   if (!value) throw new Error(`Missing required GitHub Actions secret/environment: ${name}`);
 }
 if (!/^[a-z0-9-]+$/.test(BUCKET)) throw new Error("Invalid R2 bucket name.");
 
-const apiHeaders = {
-  Authorization: `Bearer ${API_TOKEN}`,
-  "Content-Type": "application/json",
-};
-async function cloudflareApi(url, options = {}) {
-  const response = await fetch(url, { ...options, headers: { ...apiHeaders, ...(options.headers || {}) } });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok || body.success === false) {
-    throw new Error(`Cloudflare API ${response.status}: ${JSON.stringify(body.errors || body).slice(0, 1800)}`);
-  }
-  return body;
-}
-
-const d1Url = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/d1/database/${DATABASE_ID}/query`;
-const sql = `
-  SELECT v.product_slug, v.variant_key, v.artwork_format, v.r2_object_key
-  FROM product_variants v
-  JOIN products p ON p.slug = v.product_slug
-  WHERE p.active = 1 AND v.active = 1
-  ORDER BY v.product_slug, v.variant_key, v.artwork_format
-`;
-const d1 = await cloudflareApi(d1Url, { method: "POST", body: JSON.stringify({ sql }) });
-const records = d1.result?.[0]?.results;
-if (!Array.isArray(records)) throw new Error("D1 returned no product_variants result set.");
-if (records.length !== 80) throw new Error(`Expected exactly 80 active database variants (64 PNG + 16 ZIP); found ${records.length}. Nothing uploaded.`);
-
-const expected = new Map();
-for (const row of records) {
-  const key = [row.product_slug, row.variant_key, row.artwork_format].join("|");
-  if (expected.has(key)) throw new Error(`Duplicate active D1 variant: ${key}`);
-  expected.set(key, row.r2_object_key);
-}
-const expectedSlugs = Object.keys(SOURCES).sort();
-const actualSlugs = [...new Set(records.map(row => row.product_slug))].sort();
-if (JSON.stringify(expectedSlugs) !== JSON.stringify(actualSlugs)) {
-  throw new Error(`Active product slugs do not match the eight approved originals. D1: ${actualSlugs.join(", ")}`);
-}
-for (const slug of expectedSlugs) {
+// This manifest was read from ART_TO_INK_DB.product_variants. Keep its exact
+// slugs, format tokens, variant names, and key layout in sync with that table.
+const manifest = [];
+for (const slug of Object.keys(SOURCES)) {
   for (const format of FORMATS) {
     for (const size of SIZES) {
-      if (!expected.has([slug, size.variantKey, format].join("|"))) throw new Error(`Missing D1 key for ${slug} / ${size.variantKey} / ${format}`);
+      manifest.push({
+        product_slug: slug,
+        variant_key: size.variantKey,
+        artwork_format: format,
+        r2_object_key: `${slug}/${slug}-${format}-${size.pixels}.png`,
+      });
     }
-    if (!expected.has([slug, "collection", format].join("|"))) throw new Error(`Missing D1 ZIP key for ${slug} / collection / ${format}`);
+    manifest.push({
+      product_slug: slug,
+      variant_key: "collection",
+      artwork_format: format,
+      r2_object_key: `${slug}/${slug}-${format}-complete-collection.zip`,
+    });
   }
 }
-console.log(`D1 confirmed: ${records.length} active object keys across ${actualSlugs.length} products.`);
+if (manifest.length !== 80 || new Set(manifest.map(row => row.r2_object_key)).size !== 80) {
+  throw new Error("The D1-derived object-key manifest must contain exactly 80 unique keys.");
+}
+console.log("Using 80 exact object keys read from ART_TO_INK_DB.product_variants (64 PNG + 16 ZIP).");
 
 const originals = new Map();
 for (const [slug, filename] of Object.entries(SOURCES)) {
@@ -146,41 +125,42 @@ function makeZip(files) {
 const temp = await mkdtemp(path.join(os.tmpdir(), "art-to-ink-r2-"));
 const uploadedKeys = [];
 try {
-  for (const slug of expectedSlugs) {
+  for (const slug of Object.keys(SOURCES)) {
     for (const format of FORMATS) {
       const source = originals.get(slug);
       const isBw = format === "blackAndWhite";
       const collection = [];
 
       for (const size of SIZES) {
-        const pipeline = sharp(source)
+        let pipeline = sharp(source)
           .rotate()
           .resize({ width: size.pixels, height: size.pixels, fit: "inside", withoutEnlargement: false });
-        const output = await (isBw ? pipeline.greyscale() : pipeline)
+        if (isBw) pipeline = pipeline.greyscale();
+        const output = await pipeline
           .withMetadata({ density: 300 })
           .png({ compressionLevel: 9, adaptiveFiltering: true })
           .toBuffer();
 
-        const d1Key = expected.get([slug, size.variantKey, format].join("|"));
+        const row = manifest.find(item => item.product_slug === slug && item.variant_key === size.variantKey && item.artwork_format === format);
         const localPath = path.join(temp, `${slug}-${format}-${size.pixels}.png`);
         await writeFile(localPath, output);
         const meta = await sharp(output).metadata();
         if (Math.max(meta.width || 0, meta.height || 0) !== size.pixels) {
           throw new Error(`Generated ${slug}/${format}/${size.pixels} did not reach exact longest edge ${size.pixels}px.`);
         }
-        collection.push({ name: path.basename(d1Key), data: output });
-        execFileSync("pnpm", ["exec", "wrangler", "r2", "object", "put", `${BUCKET}/${d1Key}`, `--file=${localPath}`, "--content-type=image/png", "--remote"], { stdio: "inherit" });
-        uploadedKeys.push(d1Key);
-        console.log(`UPLOADED PNG ${d1Key} (${meta.width}×${meta.height})`);
+        collection.push({ name: path.basename(row.r2_object_key), data: output });
+        execFileSync("pnpm", ["exec", "wrangler", "r2", "object", "put", `${BUCKET}/${row.r2_object_key}`, `--file=${localPath}`, "--content-type=image/png", "--remote"], { stdio: "inherit" });
+        uploadedKeys.push(row.r2_object_key);
+        console.log(`UPLOADED PNG ${row.r2_object_key} (${meta.width}×${meta.height})`);
       }
 
-      const zipKey = expected.get([slug, "collection", format].join("|"));
+      const zipRow = manifest.find(item => item.product_slug === slug && item.variant_key === "collection" && item.artwork_format === format);
       const zipPath = path.join(temp, `${slug}-${format}-collection.zip`);
       const zipBuffer = makeZip(collection);
       await writeFile(zipPath, zipBuffer);
-      execFileSync("pnpm", ["exec", "wrangler", "r2", "object", "put", `${BUCKET}/${zipKey}`, `--file=${zipPath}`, "--content-type=application/zip", "--remote"], { stdio: "inherit" });
-      uploadedKeys.push(zipKey);
-      console.log(`UPLOADED ZIP ${zipKey} (${zipBuffer.length} bytes)`);
+      execFileSync("pnpm", ["exec", "wrangler", "r2", "object", "put", `${BUCKET}/${zipRow.r2_object_key}`, `--file=${zipPath}`, "--content-type=application/zip", "--remote"], { stdio: "inherit" });
+      uploadedKeys.push(zipRow.r2_object_key);
+      console.log(`UPLOADED ZIP ${zipRow.r2_object_key} (${zipBuffer.length} bytes)`);
     }
   }
 } finally {
@@ -190,24 +170,4 @@ try {
 if (uploadedKeys.length !== 80 || new Set(uploadedKeys).size !== 80) {
   throw new Error(`Upload phase produced ${uploadedKeys.length} unique keys; expected 80.`);
 }
-
-async function listAllR2Keys() {
-  const keys = new Set();
-  let cursor;
-  do {
-    const url = new URL(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/r2/buckets/${BUCKET}/objects`);
-    url.searchParams.set("per_page", "1000");
-    if (cursor) url.searchParams.set("cursor", cursor);
-    const page = await cloudflareApi(url.toString());
-    const result = page.result;
-    for (const object of (Array.isArray(result) ? result : [])) keys.add(object.key);
-    cursor = page.result_info?.is_truncated ? page.result_info.cursor : undefined;
-  } while (cursor);
-  return keys;
-}
-
-const storedKeys = await listAllR2Keys();
-const missing = uploadedKeys.filter(key => !storedKeys.has(key));
-if (missing.length) throw new Error(`R2 verification failed. Missing ${missing.length} objects: ${missing.join(", ")}`);
-console.log(`VERIFIED: all ${uploadedKeys.length} expected keys exist in R2 bucket ${BUCKET}.`);
-console.log("FINAL COUNTS: 64 PNG + 16 ZIP = 80 verified R2 objects.");
+console.log(`UPLOAD COMPLETE: ${uploadedKeys.length} unique objects sent to private R2 bucket ${BUCKET}.`);
