@@ -1,4 +1,5 @@
 name: Deploy ART TO INK to Cloudflare
+# Production deploys are intentionally restricted to pushes on main.
 
 on:
   push:
