@@ -1,6 +1,12 @@
-name: Prepare artwork and upload to private R2
+name: Build and upload all private artwork variants to R2
 
 on:
+  push:
+    branches:
+      - commerce-completion
+    paths:
+      - "scripts/build-and-upload-commerce-assets.mjs"
+      - ".github/workflows/prepare-and-upload-r2.yml"
   workflow_dispatch:
 
 permissions:
@@ -11,13 +17,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  prepare-and-upload:
-    name: Validate originals, prepare variants, upload to R2
+  build-and-upload:
+    name: Generate 64 PNG + 16 ZIP and verify private R2
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 10046d7d2bef418db3c71504cb052a1d
+      ART_TO_INK_D1_DATABASE_ID: bb48b765-c807-433a-bb89-0ffbf9905285
+      CLOUDFLARE_R2_BUCKET: art-to-ink-private-artwork
 
     steps:
-      - name: Check out commerce-completion
+      - name: Check out approved source files
         uses: actions/checkout@v4
         with:
           ref: commerce-completion
@@ -33,15 +44,14 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Validate sources and prepare R2 originals
-        run: pnpm commerce:prepare-assets
+      - name: Validate Cloudflare credentials
+        shell: bash
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing CLOUDFLARE_API_TOKEN in GitHub Actions secrets."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID in GitHub Actions secrets."; exit 1; }
 
-      - name: Upload generated artwork to private Cloudflare R2
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_R2_BUCKET: art-to-ink-private-artwork
-        run: pnpm commerce:upload-assets ART-TO-INK-R2-UPLOAD
+      - name: Generate variants from public/assets, read exact D1 keys, upload and verify R2
+        run: pnpm commerce:upload-assets
