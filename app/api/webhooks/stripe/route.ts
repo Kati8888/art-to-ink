@@ -188,7 +188,7 @@ export async function POST(request: Request) {
     const linksHtml = downloadRows.map(row =>
       `<li style="margin:12px 0"><strong>${escapeHtml(row.title)}</strong><br/><a href="${siteUrl}/api/download/${row.token}">Download your artwork</a></li>`
     ).join("");
-    const senderEmail = await requiredEnv("RESEND_FROM_EMAIL");
+    const senderEmail = (await getRuntimeEnv("RESEND_FROM_EMAIL").catch(() => "info@art-to-ink.com")).trim();
     const resendKey = await requiredEnv("RESEND_API_KEY");
     const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#f5f0e7;color:#17130d;padding:28px"><main style="max-width:600px;margin:auto;background:#fffdf8;padding:32px"><p style="letter-spacing:3px;color:#9a762f">ART TO INK</p><h1>Your artwork is ready.</h1><p>Thank you. Your payment has been confirmed. Your private download links expire in 24 hours.</p><ul>${linksHtml}</ul><p>For help with your order, reply to this email.</p></main></body></html>`;
     const emailResponse = await fetch("https://api.resend.com/emails", {
