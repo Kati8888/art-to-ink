@@ -200,8 +200,8 @@ async function listAllR2Keys() {
     if (cursor) url.searchParams.set("cursor", cursor);
     const page = await cloudflareApi(url.toString());
     const result = page.result;
-    for (const object of (result.objects || [])) keys.add(object.key);
-    cursor = result.truncated ? result.cursor : undefined;
+    for (const object of (Array.isArray(result) ? result : [])) keys.add(object.key);
+    cursor = page.result_info?.is_truncated ? page.result_info.cursor : undefined;
   } while (cursor);
   return keys;
 }
