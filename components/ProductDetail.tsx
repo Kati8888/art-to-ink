@@ -52,6 +52,7 @@ export default function ProductDetail({ product, onClose }: { product: TattooDes
       if (existing) { existing.quantity = Math.min(20, existing.quantity + 1); existing.intendedUse = intendedUse; }
       else current.push({ productSlug: product.slug, variantKey: size, format: artworkFormat, quantity: 1, intendedUse });
       window.localStorage.setItem(key, JSON.stringify(current));
+      window.dispatchEvent(new Event("art-to-ink-cart-updated"));
       window.location.assign("/cart?lang=" + locale);
     } catch {
       setError(text.storage);

@@ -18,6 +18,7 @@ export function AddLicenseToCart({ licenseId }: { licenseId: string }) {
       const id = licenseId as "artist" | "studio" | "full-catalogue";
       if (!current.some(item => item.kind === "license" && item.licenseId === id)) current.push({ kind: "license", licenseId: id, quantity: 1 });
       window.localStorage.setItem(CART_KEY, JSON.stringify(current));
+      window.dispatchEvent(new Event("art-to-ink-cart-updated"));
       window.location.assign("/cart?lang=" + locale);
     } catch { setMessage(locale === "cs" ? "Licenci se nepodařilo uložit. Povolte úložiště prohlížeče." : "Could not save this licence. Please enable browser storage."); setBusy(false); }
   }
