@@ -7,7 +7,8 @@ type Artwork={kind?:"artwork";productSlug:string;variantKey:string;format:"colou
 type License={kind:"license";licenseId:"artist"|"studio"|"full-catalogue";quantity:1};
 type Package={code:string;title:string;price_minor:number;currency:string;validity_months:number;active:number};
 const intents=new Set(["personal-tattoo","professional-client-tattoo","personal-reference"]);
-const validEmail=(v:unknown):v is string=>typeof v==="string"&&v.length<=254&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v);
+const validEmail=(v:unknown):v is string=>typeof v==="string"&&v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const validInternationalPhone=(v:string)=>/^\+[1-9]\d{6,14}$/.test(v);
 export async function POST(request:Request){try{
  const body=await request.json() as {items?:Array<Artwork|License>;name?:string;email?:string;phone?:string;intendedUse?:string;digitalContentConsent?:boolean;locale?:string};
  const name=typeof body.name==="string"?body.name.trim().slice(0,120):"",email=typeof body.email==="string"?body.email.trim().toLowerCase():"",phone=typeof body.phone==="string"?body.phone.trim().slice(0,40):"";
