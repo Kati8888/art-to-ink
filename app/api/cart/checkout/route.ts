@@ -11,7 +11,7 @@ const validEmail=(v:unknown):v is string=>typeof v==="string"&&v.length<=254&&/^
 export async function POST(request:Request){try{
  const body=await request.json() as {items?:Array<Artwork|License>;name?:string;email?:string;phone?:string;intendedUse?:string;digitalContentConsent?:boolean;locale?:string};
  const name=typeof body.name==="string"?body.name.trim().slice(0,120):"",email=typeof body.email==="string"?body.email.trim().toLowerCase():"",phone=typeof body.phone==="string"?body.phone.trim().slice(0,40):"";
- if(!name||!validEmail(email)||!phone)return NextResponse.json({error:"Enter your name, a valid email address and phone number."},{status:400});
+ if(!name||!validEmail(email)||!validInternationalPhone(phone))return NextResponse.json({error:"Enter your name, a valid email address and a phone number with a valid country calling code."},{status:400});
  if(body.digitalContentConsent!==true)return NextResponse.json({error:"Explicit consent to immediate digital delivery is required."},{status:400});
  if(!body.intendedUse||!intents.has(body.intendedUse))return NextResponse.json({error:"Choose a valid intended use."},{status:400});
  if(!Array.isArray(body.items)||!body.items.length||body.items.length>20)return NextResponse.json({error:"Your cart is empty or contains too many items."},{status:400});
