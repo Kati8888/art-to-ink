@@ -10,7 +10,7 @@ type Entitlement = { id: string; license_code: string; expires_at: string; statu
 type Variant = { product_slug: string; variant_key: string; artwork_format: string; r2_object_key: string };
 
 export async function POST(request: Request) {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return NextResponse.json({ error: "Sign in to use your annual licence." }, { status: 401 });
   try {
     const url = process.env.SUPABASE_URL, anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
