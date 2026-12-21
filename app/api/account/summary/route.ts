@@ -28,7 +28,10 @@ export async function GET(request: Request) {
     let purchasedLicences: Array<Record<string, unknown>> = [];
     try {
       const { db } = await getCommerceBindings();
-      const result = await db.prepare(`SELECT e.id, e.license_code, p.title, p.allowance, p.audience, p.price_minor, e.activated_at, e.expires_at, e.status
+      const result = await db.prepare(`SELECT e.id, e.license_code, p.title, p.allowance, p.audience, p.price_minor,
+          e.activated_at, e.expires_at, e.status,
+          (SELECT COUNT(*) FROM license_activations a WHERE a.entitlement_id=e.id) AS used_credits,
+          CASE e.license_code WHEN 'artist' THEN 5 WHEN 'studio' THEN 20 ELSE NULL END AS purchased_credits
         FROM license_entitlements e JOIN license_packages p ON p.code = e.license_code
         WHERE lower(e.customer_email) = lower(?) ORDER BY e.activated_at DESC LIMIT 100`)
         .bind(data.user.email ?? "").all<Record<string, unknown>>();
