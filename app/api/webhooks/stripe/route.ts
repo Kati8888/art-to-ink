@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
-import { getArtworkSku, getSecureDownloadObject } from "@/lib/secure-assets";
+import { getArtworkSku } from "@/lib/secure-assets";
 import { getCommerceBindings } from "@/lib/cloudflare-commerce";
 import { getStripe } from "@/lib/stripe";
 import { getRuntimeEnv } from "@/lib/runtime-env";
@@ -197,7 +197,7 @@ export async function POST(request: Request) {
       `<li style="margin:12px 0"><strong>${escapeHtml(row.title)}</strong><br/><a href="${siteUrl}/api/download/${row.token}">Download your artwork</a></li>`
     ).join("");
     const senderSetting = await getRuntimeEnv("RESEND_FROM_EMAIL").catch(() => "ART TO INK <orders@art-to-ink.com>");
-    const senderEmail = senderSetting.includes("<") ? senderSetting.match(/<([^>]+)>/)?.[1]?.trim() : senderSetting.trim();
+    const senderEmail = (senderSetting.includes("<") ? senderSetting.match(/<([^>]+)>/)?.[1]?.trim() : senderSetting.trim()) || "orders@art-to-ink.com";
     const resendKey = await requiredEnv("RESEND_API_KEY");
     const licenseDetails = licenseItems.map(item => {
       const expiry = new Date(paidAt.getTime()); expiry.setUTCFullYear(expiry.getUTCFullYear() + 1);
