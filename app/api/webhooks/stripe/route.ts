@@ -167,7 +167,7 @@ export async function POST(request: Request) {
           token,
           key: objectKey,
           fileName: variant.r2_object_key.split("/").pop() || "art-to-ink-artwork",
-          title: variant.product_title,
+          title: `${variant.product_title} — ${variant.variant_key} — ${item.format}`,
         });
       }
     }
@@ -204,7 +204,7 @@ export async function POST(request: Request) {
       const labels: Record<string, string> = { artist: "Independent Artist (5 designs)", studio: "Tattoo Studio (20 designs)", "full-catalogue": "Full Catalogue (unlimited designs)" };
       return `<li><strong>${escapeHtml(labels[item.licenseId] ?? item.licenseId)}</strong> — valid until ${escapeHtml(expiry.toISOString().slice(0, 10))}</li>`;
     }).join("");
-    const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#f5f0e7;color:#17130d;padding:28px"><main style="max-width:600px;margin:auto;background:#fffdf8;padding:32px"><p style="letter-spacing:3px;color:#9a762f">ART TO INK</p><h1>Payment confirmed — your order is ready.</h1><p>Thank you. We received your payment of ${((session.amount_total ?? 0) / 100).toFixed(2)} ${(session.currency ?? "eur").toUpperCase()}.</p>${downloadRows.length ? `<h2>Your downloads</h2><ul>${linksHtml}</ul>` : ""}${licenseItems.length ? `<h2>Your annual licence</h2><ul>${licenseDetails}</ul><p>Independent Artist includes 5 designs, Tattoo Studio includes 20 designs, and Full Catalogue is unlimited for the 12-month licence period.</p>` : ""}<p>For help with your order, reply to this email.</p></main></body></html>`;
+    const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#f5f0e7;color:#17130d;padding:28px"><main style="max-width:600px;margin:auto;background:#fffdf8;padding:32px"><p style="letter-spacing:3px;color:#9a762f">ART TO INK</p><h1>Payment confirmed — your order is ready.</h1><p>Thank you. We received your payment of ${((session.amount_total ?? 0) / 100).toFixed(2)} ${(session.currency ?? "eur").toUpperCase()}.</p>${downloadRows.length ? `<p>Your secure download links are valid for 24 hours.</p><h2>Your downloads</h2><ul>${linksHtml}</ul>` : ""}${licenseItems.length ? `<h2>Your annual licence</h2><ul>${licenseDetails}</ul><p>Independent Artist includes 5 designs, Tattoo Studio includes 20 designs, and Full Catalogue is unlimited for the 12-month licence period.</p>` : ""}<p>For help with your order, reply to this email.</p></main></body></html>`;
     const emailResponse = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { "Authorization": `Bearer ${resendKey}`, "Content-Type": "application/json", "Idempotency-Key": `art-to-ink-order-${order.id}` },
