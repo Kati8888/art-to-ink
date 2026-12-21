@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabaseBrowser } from "@/lib/supabase-browser";
 
-type Summary = { email?: string; orders?: Array<Record<string, unknown>>; licences?: Array<Record<string, unknown>>; purchasedLicences?: Array<Record<string, unknown>> };
+type Summary = { email?: string; orders?: Array<Record<string, unknown>>; licences?: Array<Record<string, unknown>>; purchasedLicences?: Array<Record<string, unknown>>; licenceActivations?: Array<Record<string, unknown>> };
 
 export default function AccountPage() {
   const [locale, setLocale] = useState<"en"|"cs">("en");
@@ -98,11 +98,11 @@ export default function AccountPage() {
     }
   }
 
-  async function downloadLicensedDesign() {
+  async function downloadLicensedDesign(activationId: string) {
     try {
       const session = (await getSupabaseBrowser().auth.getSession()).data.session;
-      if (!session?.access_token || !entitlementId) throw new Error("Please sign in and activate a design first.");
-      const response = await fetch(`/api/licenses/download?activationId=${encodeURIComponent(entitlementId)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+      if (!session?.access_token || !activationId) throw new Error("Please sign in and activate a design first.");
+      const response = await fetch(`/api/licenses/download?activationId=${encodeURIComponent(activationId)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
       if (!response.ok) { const result = await response.json(); throw new Error(result.error ?? "Download failed."); }
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
@@ -128,6 +128,8 @@ export default function AccountPage() {
         <button onClick={signOut} style={{ border: "1px solid #75613b", padding: "10px 16px", margin: "16px 0" }}>{locale === "cs" ? "Odhlásit se" : "Sign out"}</button>
         <h2 style={{ fontSize: 24, marginTop: 28 }}>{locale === "cs" ? "Aktivní zakoupené licence" : "Active purchased licences"}</h2>
         {(summary.purchasedLicences ?? []).filter(l => l.status === "active" && Date.parse(String(l.expires_at)) > Date.now()).length ? <div style={{ display: "grid", gap: 12, marginTop: 12 }}>{(summary.purchasedLicences ?? []).filter(l => l.status === "active" && Date.parse(String(l.expires_at)) > Date.now()).map((licence, i) => <article key={String(licence.id ?? i)} style={{ border: "1px solid #d5a957", padding: 18, background: "#15110b" }}><strong>{String(licence.title ?? "Annual licence")}</strong><p style={{ color: "#aaa39a", fontSize: 13, marginTop: 8 }}>{String(licence.allowance ?? "")} · {String(licence.audience ?? "")}</p><p>{locale === "cs" ? "Platná od:" : "Valid from:"} {String(licence.activated_at ?? "")}</p><p>{locale === "cs" ? "Platná do:" : "Valid until:"} {String(licence.expires_at ?? "")}</p><p>{locale === "cs" ? "Využito:" : "Used:"} {String(licence.used_credits ?? 0)} / {licence.purchased_credits == null ? "∞" : String(licence.purchased_credits)}</p></article>)}</div> : <p style={{ color: "#aaa39a" }}>{locale === "cs" ? "Zatím nemáte žádnou aktivní zakoupenou licenci." : "No active purchased licences yet."}</p>}
+        <h2 style={{ fontSize: 24, marginTop: 28 }}>{locale === "cs" ? "Návrhy aktivované licencí" : "Designs activated with a licence"}</h2>
+        {(summary.licenceActivations ?? []).length ? <div style={{ display: "grid", gap: 10, marginTop: 12 }}>{(summary.licenceActivations ?? []).map((item, i) => <article key={String(item.id ?? i)} style={{ border: "1px solid #39342b", padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><div><strong>{String(item.design_slug ?? "Artwork")}</strong><p style={{ color: "#aaa39a", fontSize: 13 }}>{String(item.variant_key ?? "")} · {String(item.artwork_format ?? "")} · {locale === "cs" ? "Licence do" : "Licence until"} {String(item.expires_at ?? "")}</p></div><button onClick={() => void downloadLicensedDesign(String(item.id))} style={{ padding: 10, border: "1px solid #d5a957" }}>{locale === "cs" ? "Stáhnout" : "Download"}</button></article>)}</div> : <p style={{ color: "#aaa39a" }}>{locale === "cs" ? "Zatím nemáte aktivované žádné návrhy." : "No licensed designs activated yet."}</p>}
         <h2 style={{ fontSize: 24, marginTop: 28 }}>{locale === "cs" ? "Objednávky" : "Orders"}</h2>
         {(summary.orders ?? []).length ? <div style={{ display: "grid", gap: 12, marginTop: 12 }}>{summary.orders!.map((order, i) => <article key={String(order.id ?? i)} style={{ border: "1px solid #39342b", padding: 16 }}>
           <strong>{String(order.product_slug ?? order.purchase_type ?? "Order")}</strong>
@@ -155,7 +157,7 @@ export default function AccountPage() {
             <button disabled={activationBusy || !licenseId} style={{ padding: 13, background: "#d5a957", color: "#090908", fontWeight: 700 }}>{activationBusy ? (locale === "cs" ? "Aktivuji…" : "Activating…") : (locale === "cs" ? "Aktivovat jeden kredit" : "Activate one credit")}</button>
           </form>
           {activationMessage && <p role="status" style={{ marginTop: 12, color: "#d5a957" }}>{activationMessage}</p>}
-          {entitlementId && <button onClick={() => void downloadLicensedDesign()} style={{ marginTop: 12, padding: 12, border: "1px solid #d5a957" }}>{locale === "cs" ? "Stáhnout aktivovaný návrh" : "Download activated design"}</button>}
+          {entitlementId && <button onClick={() => void downloadLicensedDesign(entitlementId)} style={{ marginTop: 12, padding: 12, border: "1px solid #d5a957" }}>{locale === "cs" ? "Stáhnout právě aktivovaný návrh" : "Download just-activated design"}</button>}
         </section>}
       </section> : <form onSubmit={submit} style={{ marginTop: 32, maxWidth: 440, display: "grid", gap: 14 }}>
         <div style={{ display: "flex", gap: 8 }}>
