@@ -124,35 +124,27 @@ export async function POST(request: Request) {
       await db.prepare(`INSERT OR IGNORE INTO license_entitlements (id, order_id, customer_email, license_code, activated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)`)
         .bind(crypto.randomUUID(), order.id, email, license.licenseId, startsAt, expiresAt).run();
     }
-    if (items.length === 0) {
-      await db.prepare("UPDATE orders SET status = 'fulfilled', fulfilled_at = CURRENT_TIMESTAMP, stripe_payment_intent_id = ?, stripe_customer_id = ?, amount_total = ?, currency = ? WHERE id = ?")
-        .bind(typeof session.payment_intent === "string" ? session.payment_intent : null, typeof session.customer === "string" ? session.customer : null, session.amount_total ?? 0, session.currency ?? "eur", order.id).run();
-      await db.prepare("UPDATE stripe_events SET processed_at = CURRENT_TIMESTAMP WHERE event_id = ?").bind(event.id).run();
-      return NextResponse.json({ received: true, fulfilled: true, licensesActivated: licenseItems.length });
-    }
     const metadataSkus = (session.metadata?.skus ?? "").split(",").filter(Boolean);
     const expectedSkus = items.map(item => getArtworkSku(item.productSlug, item.variantKey as never, item.format));
     if (metadataSkus.length !== expectedSkus.length || expectedSkus.some((sku, index) => !sku || sku !== metadataSkus[index])) {
       throw new Error("Stripe SKU metadata does not match the saved order items.");
     }
-    const intendedUse = session.metadata?.intendedUse;
-    if (!intendedUse || !["personal-tattoo", "professional-client-tattoo", "personal-reference"].includes(intendedUse)) {
+    if (items.length && (!session.metadata?.intendedUse || !["personal-tattoo", "professional-client-tattoo", "personal-reference"].includes(session.metadata.intendedUse))) {
       throw new Error("Stripe session is missing a valid intendedUse value.");
     }
-
     const clauses = items.map(() => "(v.product_slug = ? AND v.variant_key = ? AND v.artwork_format = ?)").join(" OR ");
     const values = items.flatMap(item => [item.productSlug, item.variantKey, item.format]);
-    const catalogue = await db.prepare(`
+    const catalogue = items.length ? await db.prepare(`
       SELECT v.product_slug, p.title AS product_title, v.variant_key, v.artwork_format,
              v.price_minor, v.currency, v.r2_object_key
       FROM product_variants v JOIN products p ON p.slug = v.product_slug
       WHERE v.active = 1 AND p.active = 1 AND (${clauses})
-    `).bind(...values).all<VariantRow>();
+    `).bind(...values).all<VariantRow>() : { results: [] as VariantRow[] };
     const variants = catalogue.results ?? [];
     if (variants.length !== items.length) throw new Error("One or more purchased variants are no longer published.");
-
     const downloadRows: Array<{ token: string; key: string; fileName: string; title: string }> = [];
     for (const item of items) {
+      if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) throw new Error("Invalid purchased item quantity.");
       const variant = variants.find(row => row.product_slug === item.productSlug &&
         row.variant_key === item.variantKey && row.artwork_format === item.format);
       if (!variant) throw new Error("A purchased variant could not be resolved.");
@@ -204,20 +196,21 @@ export async function POST(request: Request) {
     const linksHtml = downloadRows.map(row =>
       `<li style="margin:12px 0"><strong>${escapeHtml(row.title)}</strong><br/><a href="${siteUrl}/api/download/${row.token}">Download your artwork</a></li>`
     ).join("");
-    const senderEmail = (await getRuntimeEnv("RESEND_FROM_EMAIL").catch(() => "orders@art-to-ink.com")).replace(/^.*<([^>]+)>.*$/, "$1").trim();
+    const senderSetting = await getRuntimeEnv("RESEND_FROM_EMAIL").catch(() => "ART TO INK <orders@art-to-ink.com>");
+    const senderEmail = senderSetting.includes("<") ? senderSetting.match(/<([^>]+)>/)?.[1]?.trim() : senderSetting.trim();
     const resendKey = await requiredEnv("RESEND_API_KEY");
     const licenseDetails = licenseItems.map(item => {
       const expiry = new Date(paidAt.getTime()); expiry.setUTCFullYear(expiry.getUTCFullYear() + 1);
       const labels: Record<string, string> = { artist: "Independent Artist (5 designs)", studio: "Tattoo Studio (20 designs)", "full-catalogue": "Full Catalogue (unlimited designs)" };
       return `<li><strong>${escapeHtml(labels[item.licenseId] ?? item.licenseId)}</strong> — valid until ${escapeHtml(expiry.toISOString().slice(0, 10))}</li>`;
     }).join("");
-    const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#f5f0e7;color:#17130d;padding:28px"><main style="max-width:600px;margin:auto;background:#fffdf8;padding:32px"><p style="letter-spacing:3px;color:#9a762f">ART TO INK</p><h1>Payment confirmed — your order is ready.</h1><p>Thank you. We received your payment. Your private artwork download links expire in 24 hours.</p>${downloadRows.length ? `<h2>Your downloads</h2><ul>${linksHtml}</ul>` : ""}${licenseItems.length ? `<h2>Your annual licence</h2><ul>${licenseDetails}</ul><p>Independent Artist includes 5 designs, Tattoo Studio includes 20 designs, and Full Catalogue is unlimited for the 12-month licence period.</p>` : ""}<p>For help with your order, reply to this email.</p></main></body></html>`;
+    const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#f5f0e7;color:#17130d;padding:28px"><main style="max-width:600px;margin:auto;background:#fffdf8;padding:32px"><p style="letter-spacing:3px;color:#9a762f">ART TO INK</p><h1>Payment confirmed — your order is ready.</h1><p>Thank you. We received your payment of ${((session.amount_total ?? 0) / 100).toFixed(2)} ${(session.currency ?? "eur").toUpperCase()}.</p>${downloadRows.length ? `<h2>Your downloads</h2><ul>${linksHtml}</ul>` : ""}${licenseItems.length ? `<h2>Your annual licence</h2><ul>${licenseDetails}</ul><p>Independent Artist includes 5 designs, Tattoo Studio includes 20 designs, and Full Catalogue is unlimited for the 12-month licence period.</p>` : ""}<p>For help with your order, reply to this email.</p></main></body></html>`;
     const emailResponse = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { "Authorization": `Bearer ${resendKey}`, "Content-Type": "application/json", "Idempotency-Key": `art-to-ink-order-${order.id}` },
       body: JSON.stringify({
         from: `ART TO INK <${senderEmail}>`, to: [email], subject: "Your ART TO INK artwork is ready", html,
-        text: `Thank you for your ART TO INK order. Payment confirmed.\n${downloadRows.length ? `Your private download links expire in 24 hours:\n${downloadRows.map(row => row.title + ": " + siteUrl + "/api/download/" + row.token).join("\n")}\n` : ""}${licenseItems.length ? `Annual licences (valid until ${new Date(new Date(paidAt.getTime()).setUTCFullYear(paidAt.getUTCFullYear() + 1)).toISOString().slice(0, 10)}): ${licenseItems.map(item => item.licenseId).join(", ")}` : ""}`, 
+        text: `Thank you for your ART TO INK order. Payment confirmed: ${((session.amount_total ?? 0) / 100).toFixed(2)} ${(session.currency ?? "eur").toUpperCase()}.\n${downloadRows.length ? `Your private download links expire in 24 hours:\n${downloadRows.map(row => row.title + ": " + siteUrl + "/api/download/" + row.token).join("\n")}\n` : ""}${licenseItems.length ? `Annual licences (valid until ${new Date(new Date(paidAt.getTime()).setUTCFullYear(paidAt.getUTCFullYear() + 1)).toISOString().slice(0, 10)}): ${licenseItems.map(item => item.licenseId).join(", ")}` : ""}`, 
       }),
     });
     if (!emailResponse.ok) {
