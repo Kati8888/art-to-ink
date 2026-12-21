@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - commerce-completion
   workflow_dispatch:
 
 permissions:
