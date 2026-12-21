@@ -73,7 +73,7 @@ export default function AccountPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Could not activate this design.");
-      setEntitlementId(String(result.entitlement_id ?? result.entitlementId ?? ""));
+      setEntitlementId(String(result.activationId ?? ""));
       setActivationMessage("One licence credit has been activated for this design.");
       await loadAccount();
     } catch (error) {
@@ -102,7 +102,7 @@ export default function AccountPage() {
     try {
       const session = (await getSupabaseBrowser().auth.getSession()).data.session;
       if (!session?.access_token || !entitlementId) throw new Error("Please sign in and activate a design first.");
-      const response = await fetch(`/api/licenses/download?entitlementId=${encodeURIComponent(entitlementId)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+      const response = await fetch(`/api/licenses/download?activationId=${encodeURIComponent(entitlementId)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
       if (!response.ok) { const result = await response.json(); throw new Error(result.error ?? "Download failed."); }
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
@@ -141,13 +141,13 @@ export default function AccountPage() {
           <p style={{ color: "#aaa39a", fontSize: 13 }}>{locale === "cs" ? "Platnost do" : "Valid until"} {String(licence.expires_at ?? "")} · {String(licence.status ?? "")}</p>
           <p>{String(licence.used_credits ?? 0)} / {String(licence.purchased_credits ?? "Limit not configured")} {locale === "cs" ? "kreditů využito" : "credits used"}</p>
         </article>)}</div> : <p style={{ color: "#aaa39a" }}>{locale === "cs" ? "Zatím nejsou propojeny žádné licence." : "No licences linked yet."}</p>}
-        {(summary.licences ?? []).length > 0 && <section style={{ marginTop: 32, border: "1px solid #51432d", padding: 18 }}>
+        {(summary.purchasedLicences ?? []).some(l => l.status === "active" && Date.parse(String(l.expires_at)) > Date.now()) && <section style={{ marginTop: 32, border: "1px solid #51432d", padding: 18 }}>
           <h2 style={{ fontSize: 24 }}>{locale === "cs" ? "Aktivujte návrh pomocí licence" : "Activate a design with your licence"}</h2>
           <p style={{ color: "#aaa39a", fontSize: 13, margin: "8px 0 16px" }}>{locale === "cs" ? "Aktivace návrhu spotřebuje jeden kredit. Kredit pokrývá jeden návrh pro jednoho tetovacího klienta. Prohlížení návrhů kredit nespotřebovává." : "Activating a design consumes one credit. A credit covers one design for one tattoo client. Previewing artwork does not consume a credit."}</p>
           <form onSubmit={activateDesign} style={{ display: "grid", gap: 12, maxWidth: 520 }}>
             <label>{locale === "cs" ? "Licence" : "Licence"}<select required value={licenseId} onChange={e => setLicenseId(e.target.value)} style={{ display: "block", width: "100%", padding: 12, marginTop: 6, background: "#171512", color: "#fff", border: "1px solid #39342b" }}>
               <option value="">{locale === "cs" ? "Vyberte aktivní licenci" : "Choose an active licence"}</option>
-              {(summary.licences ?? []).filter(l => l.status === "active" && l.purchased_credits !== null && Date.parse(String(l.expires_at)) > Date.now()).map(l => <option key={String(l.id)} value={String(l.id)}>{String((l.license_packages as {title?:string}|null)?.title ?? "Studio licence")} · {String(l.used_credits ?? 0)}/{String(l.purchased_credits ?? "not configured")}</option>)}
+              {(summary.purchasedLicences ?? []).filter(l => l.status === "active" && Date.parse(String(l.expires_at)) > Date.now()).map(l => <option key={String(l.id)} value={String(l.id)}>{String(l.title ?? "Annual licence")} · {String(l.used_credits ?? 0)}/{l.purchased_credits == null ? "∞" : String(l.purchased_credits)}</option>)}
             </select></label>
             <label>{locale === "cs" ? "Návrh" : "Design"}<select required value={designSlug} onChange={e => setDesignSlug(e.target.value)} style={{ display: "block", width: "100%", padding: 12, marginTop: 6, background: "#171512", color: "#fff", border: "1px solid #39342b" }}><option value="">{locale === "cs" ? "Vyberte návrh" : "Choose a design"}</option>{[["brain-heart","Brain Heart"],["mrs-beer","MRS Beer"],["sea-dragons","Assimilation"],["lion-heart","Lion Heart"],["babicka-dedo","Grandparents"],["faces-within","Faces Within"],["goodbye-london","Goodbye London"],["war-inside","War Inside"]].map(([slug,title]) => <option key={slug} value={slug}>{title}</option>)}</select></label>
             <label>{locale === "cs" ? "Velikost souboru" : "File size"}<select value={variantKey} onChange={e => setVariantKey(e.target.value)} style={{ display: "block", width: "100%", padding: 12, marginTop: 6, background: "#171512", color: "#fff", border: "1px solid #39342b" }}>{["mini","small","detailed","premium","collection"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
