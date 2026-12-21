@@ -131,9 +131,9 @@ export default function AccountPage() {
         <h2 style={{ fontSize: 24, marginTop: 28 }}>{locale === "cs" ? "Objednávky" : "Orders"}</h2>
         {(summary.orders ?? []).length ? <div style={{ display: "grid", gap: 12, marginTop: 12 }}>{summary.orders!.map((order, i) => <article key={String(order.id ?? i)} style={{ border: "1px solid #39342b", padding: 16 }}>
           <strong>{String(order.product_slug ?? order.purchase_type ?? "Order")}</strong>
-          <p style={{ color: "#aaa39a", fontSize: 13 }}>{String(order.created_at ?? "")} · {String(order.fulfillment_status ?? "")}</p>
+          <p style={{ color: "#aaa39a", fontSize: 13 }}>{String(order.created_at ?? "")} · {String(order.status ?? order.fulfillment_status ?? "")}</p>
           <p>{typeof order.amount_total === "number" ? `€${(order.amount_total / 100).toFixed(2)}` : ""} {String(order.currency ?? "").toUpperCase()}</p>
-          {order.purchase_type === "design" && order.fulfillment_status === "fulfilled" && <button onClick={() => void renewOrderDownload(order)} style={{ marginTop: 10, padding: 10, border: "1px solid #d5a957" }}>{locale === "cs" ? "Vygenerovat nový zabezpečený odkaz ke stažení" : "Get a fresh secure download link"}</button>}
+          {order.status === "fulfilled" && order.stripe_checkout_session_id && <button onClick={() => void renewOrderDownload(order)} style={{ marginTop: 10, padding: 10, border: "1px solid #d5a957" }}>{locale === "cs" ? "Vygenerovat nový zabezpečený odkaz ke stažení" : "Get a fresh secure download link"}</button>}
         </article>)}</div> : <p style={{ color: "#aaa39a" }}>{locale === "cs" ? "Zatím nejsou propojeny žádné nákupy." : "No purchases are linked yet."}</p>}
         <h2 style={{ fontSize: 24, marginTop: 32 }}>{locale === "cs" ? "Licence pro studia" : "Studio licences"}</h2>
         {(summary.licences ?? []).length ? <div style={{ display: "grid", gap: 12, marginTop: 12 }}>{summary.licences!.map((licence, i) => <article key={String(licence.id ?? i)} style={{ border: "1px solid #39342b", padding: 16 }}>
