@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   const activationId = new URL(request.url).searchParams.get("activationId") ?? "";
   if (!token || !/^[0-9a-f-]{36}$/i.test(activationId)) return NextResponse.json({ error: "Sign in and select a valid licensed design." }, { status: 401 });
   try {
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     }
     const object = await files.get(row.r2_object_key);
     if (!object?.body) return NextResponse.json({ error: "The licensed artwork file is temporarily unavailable." }, { status: 503 });
-    const fileName = row.file_name.replace(/[\\r\\n"]/g, "").slice(0, 160) || "art-to-ink-artwork";
+    const fileName = row.file_name.replace(/[\r\n"]/g, "").slice(0, 160) || "art-to-ink-artwork";
     return new Response(object.body, { headers: {
       "Content-Type": object.httpMetadata?.contentType ?? (fileName.toLowerCase().endsWith(".zip") ? "application/zip" : "image/png"),
       "Content-Disposition": `attachment; filename="${fileName}"`,
