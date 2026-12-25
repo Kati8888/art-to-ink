@@ -36,4 +36,17 @@ export async function POST(request:Request){try{
  const session=await stripe.checkout.sessions.create({mode:"payment",allow_promotion_codes:true,line_items:lineItems,customer_creation:"always",customer_email:email,phone_number_collection:{enabled:true},success_url:`${origin.origin}/thank-you?session_id={CHECKOUT_SESSION_ID}&lang=${body.locale==="cs"?"cs":"en"}`,cancel_url:`${origin.origin}/cart?lang=${body.locale==="cs"?"cs":"en"}`,metadata:{order_id:orderId,customer_name:name,customer_phone:phone,item_count:String(normalized.length),skus:skus.join(","),intendedUse:body.intendedUse,digital_content_consent:"true",consent_locale:body.locale==="cs"?"cs":"en",has_licenses:licenses.length?"true":"false"}});
  if(!session.url)throw new Error("Stripe did not return a checkout URL.");const amount=lineItems.reduce((s,x)=>s+x.price_data.unit_amount*x.quantity,0);
  await db.prepare(`INSERT INTO orders (id,stripe_checkout_session_id,customer_email,customer_name,customer_phone,amount_total,currency,items_json,status) VALUES (?,?,?,?,?,?, 'eur',?,'pending')`).bind(orderId,session.id,email,name,phone,amount,JSON.stringify(normalized)).run();return NextResponse.json({url:session.url});
- }catch(error){console.error("Guest mixed checkout failed:",error);return NextResponse.json({error:"Secure checkout is not ready. Check Cloudflare D1/R2 bindings and Stripe configuration."},{status:503});}}
+ }catch(error){
+  const e=error as {name?:unknown;message?:unknown;type?:unknown;code?:unknown;statusCode?:unknown;requestId?:unknown};
+  const diagnostic={
+   name:typeof e?.name==="string"?e.name:"UnknownError",
+   message:typeof e?.message==="string"?e.message:"Unknown checkout error",
+   type:typeof e?.type==="string"?e.type:null,
+   code:typeof e?.code==="string"?e.code:null,
+   statusCode:typeof e?.statusCode==="number"?e.statusCode:null,
+   requestId:typeof e?.requestId==="string"?e.requestId:null
+  };
+  console.error("Guest mixed checkout failed",diagnostic);
+  return NextResponse.json({error:"Secure checkout failed.",diagnostic},{status:503});
+ }
+}
