@@ -6,7 +6,7 @@ let stripeClient: Stripe | undefined;
 export async function getStripe(): Promise<Stripe> {
   if (!stripeClient) {
     const secretKey = await getRuntimeEnv("STRIPE_SECRET_KEY");
-    stripeClient = new Stripe(secretKey);
+    stripeClient = new Stripe(secretKey, { httpClient: Stripe.createFetchHttpClient() });
   }
   return stripeClient;
 }
